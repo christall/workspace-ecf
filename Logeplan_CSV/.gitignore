@@ -1,0 +1,5 @@
+# Données brutes LogePlan (2,3 Go) — conservées en local, non versionnées
+/Les Tables migration/
+# Dépendances pip et rapports générés par l'import
+/import/vendor/
+/import/rapports/

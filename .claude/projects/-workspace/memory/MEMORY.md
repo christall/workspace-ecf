@@ -1,6 +1,7 @@
 > ⚠ Les entrées dont le fichier n'existe pas sont des mémoires perdues avec le home du conteneur (cf. [Emplacement durable des mémoires](reference_memoire_emplacement_durable.md)) : l'accroche d'une ligne est tout ce qui reste — ne pas supprimer, réécrire si le sujet redevient actuel.
 
 - [Scission des workspaces (26/11/2026)](project_workspace_split_20261126.md) — ici = ECF uniquement ; nettoyage fait, dépôt workspace-ecf + clé SSH en place ; restes = routeur à réinstaller, commit initial/push
+- [Import LogePlan → gp3301](project_logeplan_import_gp3301.md) — MCD + plan d'import rédigés 30/11 (Logeplan_CSV/*.md) ; reprise = validation plan §7 par Christophe puis écriture du programme Python (venv pymysql)
 - [No phone outreach](feedback_no_phone_outreach.md) — never suggest calling prospects/contacts, even as the fastest/only channel; written channels only, his durable preference
 - [Verify before asserting in long sessions](feedback_verify_before_asserting_long_sessions.md) — momentum erodes rigor; compacting doesn't fix it, checking does
 - [Memory vs CLAUDE.md separation](feedback_memory_vs_claudemd_separation.md) — codebase facts → CLAUDE.md, user/workflow facts → memory, never both
