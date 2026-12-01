@@ -37,7 +37,7 @@ sessions/
 history.jsonl
 
 # Données Claude Code volumineuses dans .claude/
-# (on garde : projects/*/memory/=mémoire, plans/, settings.json, settings.local.json)
+# (on garde : projects/*/memory/=mémoire, plans/)
 .claude/backups/
 .claude/cache/
 .claude/file-history/
@@ -49,6 +49,12 @@ history.jsonl
 .claude/projects/**/*.jsonl
 .claude/projects/**/subagents/
 .claude/projects/**/tool-results/
+
+# Config de session Claude (modèle, permissions, hooks, env) — hors git depuis le
+# 01/12/2026 : les bascules de variantes y faisaient entrer des clés API
+# (ANTHROPIC_AUTH_TOKEN le 30/11, retirée avant commit). Template de référence
+# non versionné ; seule .mcp.json (sans secret) reste suivi côté config.
+.claude/settings.json
 
 # Backups de settings (peuvent contenir des jetons d'environnement)
 .claude/settings.json.routeur

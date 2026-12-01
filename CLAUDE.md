@@ -155,8 +155,11 @@ les hypothèses dans les sources primaires (code exécuté, données réelles, c
   Jira. La bascule se fait à la main (pas de script dédié).
 - **Aucune clé API dans un fichier suivi par git** : `.claude/settings.local.json` est **non
   suivi** (local à la machine : `autoMemoryDirectory` + surcharges locales) ; `.deepseek` et
-  `.routeur` sont gitignorés ; ne jamais committer une clé, ni la mettre dans
-  `.claude/settings.json` qui est suivi.
+  `.routeur` sont gitignorés ; **depuis le 01/12/2026, `.claude/settings.json` est lui aussi
+  hors git** (retiré du suivi + gitignoré après que la bascule de variante y a fait entrer
+  `ANTHROPIC_AUTH_TOKEN` le 30/11 — clé déplacée vers `settings.local.json` avant commit,
+  jamais entrée dans l'historique). Seule `.mcp.json` (portée projet, sans secret) reste suivi
+  côté config. Ne jamais committer une clé, quel que soit le fichier.
 
 ---
 
