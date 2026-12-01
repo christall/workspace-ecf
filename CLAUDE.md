@@ -44,6 +44,11 @@ les hypothèses dans les sources primaires (code exécuté, données réelles, c
 - **`claude.bat`** : conteneur `claude-ecf-<session>`, image `mon-claude-ecf`, monte
   `/workspace` et `C:\pnpm-store`. Pas de montage des credentials, des clés SSH Windows ni des
   certs Tailscale (retirés le 26/11/2026).
+- **apt dans le conteneur en cours** : `--cap-drop ALL` empêche apt de basculer vers `_apt`
+  (`setgroups`/`seteuid` refusés) → `apt-get install` échoue. Contournement ponctuel :
+  `apt-get -o APT::Sandbox::User=root -o Dir::State::lists=/tmp/apt-lists -o
+  Dir::Cache::archives=/tmp/apt-archives update/install` (créer les deux dossiers avant).
+  L'installation est éphémère : ajouter le paquet au `Dockerfile` pour qu'il survive au rebuild.
 - **`Dockerfile` racine** = recette Claude (tmux, ttyd, claude-code, pnpm 12.15.0). Les
   `Dockerfile.codex` / `Dockerfile.opencode` sont des recettes séparées : ne jamais écraser le
   `Dockerfile` racine avec.

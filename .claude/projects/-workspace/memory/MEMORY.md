@@ -1,7 +1,7 @@
 > ⚠ Les entrées dont le fichier n'existe pas sont des mémoires perdues avec le home du conteneur (cf. [Emplacement durable des mémoires](reference_memoire_emplacement_durable.md)) : l'accroche d'une ligne est tout ce qui reste — ne pas supprimer, réécrire si le sujet redevient actuel.
 
-- [Scission des workspaces (26/11/2026)](project_workspace_split_20261126.md) — ici = ECF uniquement ; nettoyage fait, dépôt workspace-ecf + clé SSH en place ; restes = routeur à réinstaller, commit initial/push
-- [Import LogePlan → gp3301](project_logeplan_import_gp3301.md) — MCD + plan d'import rédigés 30/11 (Logeplan_CSV/*.md) ; reprise = validation plan §7 par Christophe puis écriture du programme Python (venv pymysql)
+- [Scission des workspaces (26/11/2026)](project_workspace_split_20261126.md) — ici = ECF uniquement ; dépôt workspace-ecf poussé (main, d580633, 218 fichiers) ; restes = rebuild image (curl) et rotation clé DeepSeek
+- [Import LogePlan → gp3301](project_logeplan_import_gp3301.md) — MCD + plan rédigés 30/11, décisions §7 actées 30/11 ; reprise = écriture du programme Python (venv pymysql) + soumettre le classeur à Guillaume
 - [No phone outreach](feedback_no_phone_outreach.md) — never suggest calling prospects/contacts, even as the fastest/only channel; written channels only, his durable preference
 - [Verify before asserting in long sessions](feedback_verify_before_asserting_long_sessions.md) — momentum erodes rigor; compacting doesn't fix it, checking does
 - [Memory vs CLAUDE.md separation](feedback_memory_vs_claudemd_separation.md) — codebase facts → CLAUDE.md, user/workflow facts → memory, never both
@@ -42,8 +42,8 @@
 - [Pas de demande de confirmation systématique](feedback_confirmations.md) — procéder directement ; sauf destructeur irréversible ET git commit/push (ajouté 10/11, demander avant, tout dépôt)
 - [CLAUDE.md n'est pas une source factuelle](feedback_claudemd_not_a_factual_source.md) — un chiffre publié se source sur primaire (daté) ou se neutralise ; notes internes ≠ preuve
 - [Connexion MySQL GPLearn](references/mysql_connection.md) — recette 192.168.1.130, user proc_stock (claude_agent mort le 19/11/2026)
-- [Base vierge gp3301 (Bordeaux)](project_gp3301_base_vierge.md) — créée recette 19/11/2026 depuis gp3101 + 5 groupes génériques (Bordeaux/Responsable/Secrétaire/Moniteur resserré/GP_Support) ; reste : choix par défaut à valider, utilisateurs à créer
-- [Base vierge gp2804](project_gp2804_base_vierge.md) — créée recette 24/11/2026 par copie de gp3301 (1 script, variante simple) ; nom d'agence par défaut à ajuster ; manuel METHODE-BASE-VIERGE.md § 7-bis
+- [Base vierge gp3301 (Bordeaux)](project_gp3301_base_vierge.md) — RECRÉÉE 26/11/2026 depuis gp3701 (TOURS) avec gp2804, script unique clone_gp3701_vers_base_vierge.sh ; 242 tables, 40 référentiels, 5 groupes, dossier OK
+- [Base vierge gp2804](project_gp2804_base_vierge.md) — RECRÉÉE 26/11/2026 directement depuis gp3701 (plus par copie de gp3301) ; même script paramétré ; nom d'agence par défaut à ajuster
 - [Audit auth AD GPLearn 23/11](project_gplearn_audit_auth_ad_2311.md) — ldap_bind vide corrigé (EtatEcartsTTCSage.php, non commité) ; guillaume.magne a GP_Support/ACF dans 18 bases ; faille sérieuse trouvée : dts_gu sans contrôle de droit serveur (non corrigée)
 - [MCD GPLearn](references/mcd_gplearn.md) — MCD complet : architecture multi-bases, entités, relations, points clés de conception
 - [MCD fplearn](references/mcd_fplearn.md) — CRM Formation Professionnelle : entités, liaisons, systèmes externes (NEVEA, PlanniFPro, GPLearn, Formagest, ArganClient)
@@ -53,6 +53,11 @@
 - [Bugs facturation GPLearn](projects/facturation_bugs.md) — 4 dysfonctionnements : localisation, causes, pistes de correction
 - [Bug PIST qte=0 — RÉSOLU](bugs/pist_qte0.md) — cause réelle : agence 7925 décochée comptable → collision de clé unique sur 7901
 - [Canaliser l'impatience de Christophe](feedback_canaliser_impatience_utilisateur.md) — permission explicite de dire « attendons » et de signaler ses approximations (24/11)
-- [ECT-359 agence inscription gpfp](project_ect359_agence_inscription.md) — CODÉ 25/11 non déployé : agenceinsc = site d'affectation Névéa (4105=Blois) via pfp_nevea_site→sites.agence ; reprise : `sources/PlanniFProWeb/REPRISE-ECT359-20261126.md`
+- [ECT-359 agence inscription gpfp](project_ect359_agence_inscription.md) — MERGÉ 27/11 (MR 122/123 → php8.5_corrigée + recette) ; reste 100% Christophe : déploiement recette→prod + rattrapages agenceinsc par fenêtres de dates ; reprise = commentaire Jira 78035 + PlanniFProWeb/CLAUDE.md § ECT-359
 - [API Tempo (feuille de temps)](reference_tempo_api.md) — token dans sources/Echanges_claude_code/, api.eu.tempo.io/4, piège issueId numérique, conventions am/pm + report des jours de congé
-- [Lien Sage cassé par PHP 7.4→8.5](project_lien_sage_php85.md) — sqlsrv PECL à réinstaller sur la VM Prod ; ticket **ECT-490** (enfant d'ECT-476, assigné Christophe) créé 26/11 ; exécution à sa charge, vérifier à la reprise
+- [Tempo jour même = pas de Lucca](feedback_tempo_same_day_no_lucca.md) — demande pour le jour même ⇒ il travaille ce jour-là, remplir direct sans vérifier les absences
+- [Lien Sage cassé par PHP 7.4→8.5](project_lien_sage_php85.md) — ECT-490 (prod) OK au 30/11 ; jumeau recette **ECT-500** (betarct) créé 30/11, consignes = même script sqlsrv 8.5 ; exécution à la charge de Christophe
+- [CORS planningsCompiles](project_cors_plannifproweb.md) — ECT-447 corrigé 30/11 (4 endpoints, ACAO + OPTIONS), commité sur 2 branches locales (ECT-447 / ECT-447-php85) ; push + MR GitLab à la charge de Christophe
+- [Portage pdo_4d PHP 8.5](project_pdo4d_php85.md) — pas d'API REST 4D → driver natif obligatoire ; branche **ECT-494** (applisWeb), commit 80a40e8 (remplace le fork 2016 déjà tracké sur recette) ; push + MR + build à la charge de Christophe ; à tester : accents (conversions mb neutralisées)
+- [Piège worktree --no-checkout + commit](feedback_git_worktree_no_checkout_commit.md) — index vide → le commit supprime tout l'arbre ; read-tree d'abord, et vérifier la portée après (vécu 30/11)
+

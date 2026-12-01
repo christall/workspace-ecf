@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: a0c0b0e8-ecba-485c-b20c-a3f3f6b60599
-  modified: 2026-11-26T09:24:01.885Z
+  modified: 2026-11-30T14:58:19.648Z
 ---
 
 Le 25/11/2026, Christophe a signalé : le lien Sage (PlanniFProWeb + Remunerations/applisWeb)
@@ -31,3 +31,11 @@ en prod ; sinon reprendre les points secondaires (présence du dossier lienSage 
 prod — suivi sur `recette` mais ref local `production` inutilisable ici ; variables
 `PAIE_SQL_*`/`SALAIRE_DB_*`/`SAGE_SQL_*` dans `_ENV_COMMUN`/`_ENV_SPECIF`). Détail technique
 complet dans `sources/applisWeb/CLAUDE.md` § Lien Sage (cf. [[reference_carte_dossiers_workspace]]).
+
+**Point du 30/11/2026** : Christophe a confirmé « le 490 est ok » (statut Jira « Livré en
+recette », maj 30/11 15:49) → prod traitée. Jumeau **recette** créé le 30/11 : **ECT-500**
+« connexion serveur recette php8.5 (betarct) à Sage » — Tâche Medium, assignée Christophe,
+Epic ECT-476, sprint 5449 posé dès la création (`additional_fields` avec l'**ID brut**
+`customfield_10115: 5449` passe, contrairement au nom « Sprint » — consigné dans
+`sources/CLAUDE.md`). Description = mêmes consignes adaptées à betarct + point env bêta
+(`_ENV_COMMUN`/`_ENV_SPECIF` peut-être absents sur betarct, lien avec ECT-489).

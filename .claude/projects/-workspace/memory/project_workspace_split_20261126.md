@@ -1,11 +1,11 @@
 ---
 name: workspace-split-20261126
-description: "Scission des deux workspaces (26/11/2026) — celui-ci est ECF-only ; nettoyage exécuté, dépôt workspace-ecf créé, restes à finir (routeur à réinstaller, commit initial/push)"
+description: "Scission des deux workspaces (26/11/2026) — celui-ci est ECF-only ; nettoyage exécuté, dépôt workspace-ecf poussé (main, d580633) ; restes = rebuild image et rotation clé DeepSeek"
 metadata:
   node_type: memory
   type: project
   originSessionId: cccddfc9-32a1-4705-a0d2-34ad8fa441e6
-  modified: 2026-11-26T14:48:06.292Z
+  modified: 2026-11-26T14:55:48.486Z
 ---
 
 Décision Christophe du 26/11/2026 : séparation en deux workspaces physiques.
@@ -38,12 +38,20 @@ Décision Christophe du 26/11/2026 : séparation en deux workspaces physiques.
   la main. Les surcharges DeepSeek vont dans `settings.local.json`, jamais dans `settings.json`
   (suivi par git).
 
+**Finalisation :**
+- Commit initial poussé le 26/11/2026 sur `workspace-ecf` : branche `main`, commit `d580633`,
+  218 fichiers, aucune donnée perso ni secret. L'ancien historique reste local dans
+  `master-pre-split` (et `poste-container-02nov`), jamais poussé.
+
 **Restes à finir :**
 - Routeur réinstallé le 26/11 : `curl` ajouté au Dockerfile, dépendances Python présentes, URL
   de base corrigée en `http://localhost:8787` (sans `/v1`). Rebuild nécessaire pour `curl` ;
-  lancer `routeur/start.sh` ensuite.
-- Faire le commit initial sur une branche orpheline (historique neuf, sans l'historique perso)
-  puis pousser sur `workspace-ecf` — en attente de l'accord de Christophe.
+  lancer `routeur/start.sh` ensuite, après avoir mis la nouvelle clé DeepSeek dans
+  `routeur/.env`.
+- Réinitialiser la clé DeepSeek côté provider (décision Christophe) ; l'ancienne ne doit plus
+  servir.
+- Après rebuild : le hook `SessionStart` restaure la clé SSH `workspace-ecf` ; refaire
+  `claude mcp login atlassian --no-browser`.
 - L'ancienne clé `id_ed25519` (perso) traîne encore dans `.secrets-ssh/` ; copiée dans l'autre
   workspace, supprimable ici.
 - `sources/` reste gitignoré (chaque app a son propre git) : le dépôt `workspace-ecf` ne

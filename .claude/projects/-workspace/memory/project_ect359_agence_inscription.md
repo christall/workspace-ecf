@@ -1,11 +1,11 @@
 ---
 name: project-ect359-agence-inscription
-description: "ECT-359 (épique ECT-23 PROJET FP) : répercuter le site d'affectation NEVEA dans gpfp au lieu de l'agence du site plgfpro — chaîne de données vérifiée en recette le 25/11/2026, inconnues à trancher avant de coder"
+description: "ECT-359 (épique ECT-23 PROJET FP) : agenceinsc gpfp = site d'affectation NEVEA de l'apprenant — codé 25/11, poussé + MERGÉ 27/11 (MR 122/123 dans php8.5_corrigée et recette) ; reste déploiement recette→prod + rattrapages agenceinsc par fenêtres de dates (charge Christophe)"
 metadata:
   node_type: memory
   type: project
   originSessionId: 1d204190-cfb9-43be-a222-d75e47cbd9c4
-  modified: 2026-11-26T09:02:54.013Z
+  modified: 2026-11-30T08:08:47.787Z
 ---
 
 Ticket **ECT-359** « Agence inscription gpfp à corriger » (Story, epic ECT-23 PROJET FP, reporter Tom Boutin,
@@ -107,7 +107,8 @@ pfp_nevea_site/sites.agence ↔ si_codeagence) ; `rattrappe_agenceinsc_gpfp.php`
 stages liés). Docs dans PlanniFProWeb/CLAUDE.md § Import Nevea. **Reste (Christophe)** : valider les 2 mappings
 (SAINTE FEYRE→Guéret→2313, COA DONZENAC→Brive→1910), committer depuis Windows, déployer, exécuter les rattrapages
 en recette d'abord (dry-run puis confirmer=1). **Fichier de reprise** :
-`sources/PlanniFProWeb/REPRISE-ECT359-20261126.md` (hook de reprise : « reprends le chantier ECT-359 »).
+`sources/PlanniFProWeb/REPRISE-ECT359-20261126.md` — **supprimé le 27/11/2026** (fin de chantier
+côté doc ; les pièges sont désormais dans `PlanniFProWeb/CLAUDE.md` § ECT-359 et cette mémoire).
 26/11 : ajout diagnostics HTTP aux 2 rattrapages (errno/erreur curl affichés, fallback getenv pour
 NEVEA_HTTP_USER/PASS, option `no_ssl_check=1` pour WAMP Windows) après un run Windows échoué silencieusement —
 l'exécution nominale se fait sur gp-app (env + réseau), le run Windows exige VPN pour plgfpro.
@@ -123,3 +124,59 @@ du screenshot — demander à Christophe de vérifier dans NEVEA ; (2) mapping l
 module API. Dans tous les cas : rattrapage des tiers/stages déjà importés (pattern `rattrappe_stg_elv.php`,
 dry-run par défaut, recette d'abord). Liens : [[project-forum-mission021]] non — plutôt ECT-141 « Epurer les
 agences sur GPFP » (Rémy, To Do) = pendant nettoyage ; ECT-358 (terminé 17/11) même zone d'import.
+
+**Vérification 27/11/2026 (reprise, lecture seule, rien de déployé)** : état code/git inchangé depuis le
+25/11. Rejoué à la main (SQL + 1 appel API vendor apprenants, les CLI de l'app ne tournent pas depuis le
+conteneur — `serverside/config.php` exige des `.env` sous `C:/home/credentials/...`) la logique de
+`rattrappe_agenceinsc_gpfp.php` sur le stage 22640 en recette (reflète prod sur ce cas : même idnevea
+34785857). Les 2 mappings à valider ne sont pas théoriques : SAINTE FEYRE touche le tiers 39394 (changement
+réel 1610→2313 si validé) ; COA DONZENAC touche le tiers 63533 mais sans effet observable ici (valeur déjà
+1910). Échelle à respecter pour le rattrapage réel : 26 248 stages gplearn liés à une action NEVEA en recette
+seule → jamais sans filtre `idstage=`/`date_min=` (1 appel API par stage, pas de pagination). Détail complet
+dans `sources/PlanniFProWeb/REPRISE-ECT359-20261126.md`.
+
+**Les 2 mappings VALIDÉS par Christophe le 27/11/2026** (question posée avec les enjeux concrets ci-dessus) :
+SAINTE FEYRE (2847) → Guéret (2313) correct ; COA DONZENAC (1369359) → COA BRIVE (1910) correct. Point #1 de
+la reprise clos — `pfp_nevea_site` ne doit pas être modifié sur ces 2 lignes par `rattrappe_agence_pfp_nevea.php`.
+Reste entièrement à la charge de Christophe (exécution gp-app, commit Windows, déploiement, rattrapages,
+vérification prod) — rien d'autre n'est exécutable depuis le conteneur pour ce chantier.
+
+**Dry-run `rattrappe_agence_pfp_nevea.php` exécuté le 27/11/2026 (WAMP Windows, `no_ssl_check=1`
+requis — `errno 77`, `curl.cainfo` du `php.ini` WAMP encore sur l'ancien chemin Google Drive, même
+classe que l'incident `LIENS_SAGE_DIR`)** : 38 agences Névéa, 34 conformes, 1 `si_codeagence` vide
+sans effet, 3 écarts. Christophe a tranché : Limoges CERCA (25744536) et Limoges COA (25744548) →
+`8713` **à confirmer** (site 84 actif, site 85 jamais utilisé, code inédit mais correct pour les deux
+réseaux) ; CREAC Brive (6000270, site 79, dormant depuis 2019) → écart `1910→1901` **à NE PAS
+confirmer** : **1901 est le code ICE (grand public) de Brive, 1910 est l'IFP/formapro — déjà
+correct**. Révèle une règle générale donnée par Christophe : le code agence Névéa est un code
+analytique `AAAAFF` (AAAA=agence, FF=famille) et une même ville peut porter deux codes agence
+distincts selon le réseau ICE/IFP (déjà vu sur Blois 4101/4105) — ne jamais confirmer un écart de ce
+script sans vérifier qu'on ne bascule pas d'un réseau à l'autre. Détail dans `sources/PlanniFProWeb/CLAUDE.md` § ECT-359 (confirmation à lancer scindée par `idnevea=`,
+jamais en global tant que l'écart CREAC Brive subsiste côté Névéa).
+
+**Git du 27/11/2026 — commits poussés puis MERGÉS le soir même** (vérifié le 30/11 via les
+commentaires d'intégration GitLab sur le ticket : commits vus sur GitLab = push effectif) :
+- `ECT-359-php85` = `a77e9a1` (4 fichiers : CLAUDE.md, robot_import_nevea.inc.php,
+  rattrappe_agence_pfp_nevea.php, rattrappe_agenceinsc_gpfp.php). Contient au passage une mise à
+  jour doc préexistante non commitée (bullet lienSage du 25/11) — sans impact code. → **MR 122,
+  mergé dans `php8.5_corrigée`** (4f97906, Alexis Andrieu, 27/11 16:16).
+- `ECT-359` = `bb435b6`, cherry-pické sur `recette`. → **MR 123, mergé dans `recette`** (c5faa2a,
+  27/11 16:17). Fichier REPRISE supprimé (doc désormais dans PlanniFProWeb/CLAUDE.md § ECT-359 +
+  cette mémoire).
+- **Reste** : déploiement recette puis prod (pipeline GitLab), rattrapage `agenceinsc` par fenêtres
+  de dates (recette d'abord, jamais sans filtre : 26 248 stages liés à une action Névéa, 1 appel
+  API par stage), contrôle final écran stage GPFP (Agence Inscrip° = site d'affectation, Agence
+  Resp inchangée).
+
+**Jira/Tempo du 27/11/2026** : ECT-359 `issueId=69931` (utile pour les POST Tempo — le champ
+`issueKey` est refusé) ; commentaire de synthèse posté sur le ticket (commentId 78035) ; Tempo
+27/11 rempli (2×4h, worklogs 13501/13502 sur 69931, vérifié par agrégation = 8 h). Re-login MCP
+Atlassian fait (le token stocké dans `~/.claude/.credentials.json` était expiré → 401 sur la
+passerelle ; flux `mcp__atlassian__authenticate` + callback localhost).
+
+**Bug trouvé sur ce même rattrapage (27/11/2026)** : les 2 premiers `confirmer=1` scindés n'ont
+rien écrit (clé de tableau PHP numérique auto-castée en int, comparaison stricte avec le filtre
+`idnevea=` — toujours string — donc jamais égale). Corrigé (`rattrappe_agence_pfp_nevea.php:111`,
+`php -l` OK). **Relancé après correctif — confirmé en base** : site 84 (Limoges CERCA) et site 85
+(Limoges COA) à `agence=8713` ; Brive (sites 74/79) intact à `1910`. Étape rattrapage pfp_nevea_site
+close. Reste : commit Windows (inclut ce correctif) + déploiement + `rattrappe_agenceinsc_gpfp.php`.
