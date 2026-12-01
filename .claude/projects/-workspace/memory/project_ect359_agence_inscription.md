@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: 1d204190-cfb9-43be-a222-d75e47cbd9c4
-  modified: 2026-11-30T08:08:47.787Z
+  modified: 2026-12-01T08:10:27.128Z
 ---
 
 Ticket **ECT-359** « Agence inscription gpfp à corriger » (Story, epic ECT-23 PROJET FP, reporter Tom Boutin,
@@ -167,6 +167,19 @@ commentaires d'intégration GitLab sur le ticket : commits vus sur GitLab = push
   de dates (recette d'abord, jamais sans filtre : 26 248 stages liés à une action Névéa, 1 appel
   API par stage), contrôle final écran stage GPFP (Agence Inscrip° = site d'affectation, Agence
   Resp inchangée).
+
+**Rattrapage `agenceinsc` — précisions du 27/11/2026** (détail : `PlanniFProWeb/CLAUDE.md` § ECT-359) :
+- `date_max=` ajouté à `rattrappe_agenceinsc_gpfp.php` : beaucoup de sessions sont déjà planifiées
+  jusqu'en 2028 sans inscrit, `date_min=` seul ramène surtout du futur. Filtres de dates désormais
+  appliqués **avant** l'annonce du volume (une lecture de `gpfp.stage`, progression tous les 100
+  stages) — l'annonce « 26 248 stage(s) » d'un run sans filtre est le total brut, pas le volume
+  traité. Fenêtres bornées au 27/11 : sept→nov = 2 120 stages, tout le passé = 22 031.
+- ⚠ `tiers.agenceinsc` est **mono-valeur** : un même tiers inscrit à des stages de sites Névéa
+  différents → le dernier stage traité écrase (pas d'`ORDER BY`) ; limite du modèle, pas du script.
+- Les stages liés à des actions Névéa **mortes** répondent « API apprenants illisible » et sont
+  sautés — attendu (historique 2019-2021), à compter dans le bilan.
+- Test `idstage=22640` validé (7 tiers alignés, 2 conformes, agenceresp inchangé) ; simulation
+  sept→nov conforme (uniquement des bascules vers le code du site d'affectation).
 
 **Jira/Tempo du 27/11/2026** : ECT-359 `issueId=69931` (utile pour les POST Tempo — le champ
 `issueKey` est refusé) ; commentaire de synthèse posté sur le ticket (commentId 78035) ; Tempo
