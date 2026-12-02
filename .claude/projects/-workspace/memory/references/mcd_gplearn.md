@@ -3,7 +3,7 @@ name: MCD GPLearn
 description: Modèle Conceptuel de Données complet de GPLearn — architecture multi-bases, entités, relations et points clés de conception
 type: reference
 originSessionId: 0b5f260b-8f37-403b-a916-e0f16fb6e4cc
-modified: 2026-11-05T16:57:54.994Z
+modified: 2026-12-02T15:43:19.982Z
 ---
 ## Architecture des bases de données GPLearn — ECF-CERCA
 
@@ -254,6 +254,20 @@ Table ressources = **`intervt`** (pas `ressources`). Champs clés : `code` PK, `
   - Users abonnés au groupe : `gus_user (iduser, idguser)`
 - Créneaux : `plg_arg (date, hdeb, hfin, produit, qte)` + `plg_ress (idplgarg, ress)` pour les ressources affectées
 - Procedure `PDefPlanningsRessources(iduser)` → calcule tous les plannings accessibles + leurs ressources
+- **⚠️ Affichage des élèves d'un créneau = `plg_stg`/`stg_elv` UNIQUEMENT, jamais `aff_plg_lfac`
+  directement** (découvert 02/12/2026, cf. [[../project_logeplan_import_gp3301]]) :
+  `FListeElevesPlg(idplgarg)` (appelée par `Planning/sql/planning.sql.php`, l'écran réel) lit
+  `plg_stg JOIN stg_elv`, point. `Enregistre.sql.php`/`PEnregistrePlg_ctr` créent à chaque
+  enregistrement de créneau un `stage` technique (`nom='(ponctuel)'`, `ponctuel=1`,
+  `debut=fin=date`) + `plg_stg` + `stg_elv`, **indépendamment** de la facturation
+  (`aff_plg_lfac`/vue `plgtiers`, qui sert la facturation, pas l'affichage planning). Un
+  import en masse qui ne remplit que `aff_plg_lfac` produit un planning facturé correct mais
+  **invisible à l'écran**. Trigger `Tstg_elv_ai` (AFTER INSERT sur `stg_elv`) appelle
+  `P_maj_date_eval_()` par ligne (coûteux en masse) — coupe-circuit prévu par l'appli :
+  `SET @_enrplg_pas_de_blagues_=1;` avant l'INSERT.
+  Attention à ne pas confondre avec la décision D4 de la refonte (`analyse-refonte/
+  07-mcd-unifie.md` : "stage ponctuel supprimé, ne portait aucune info métier propre") — D4
+  parle du **système cible**, pas de l'existant qui en dépend réellement aujourd'hui.
 
 Dans le MCD refonte → §6.7 `ressources_sites`, §6.8-6.11 `groupes_planning*` + `utilisateurs_groupes_planning`
 

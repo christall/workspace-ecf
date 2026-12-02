@@ -154,12 +154,36 @@ les hypothèses dans les sources primaires (code exécuté, données réelles, c
   utilisé). Toute variante doit reprendre le bloc MCP + les 3 env Tempo, sinon la bascule coupe
   Jira. La bascule se fait à la main (pas de script dédié).
 - **Aucune clé API dans un fichier suivi par git** : `.claude/settings.local.json` est **non
-  suivi** (local à la machine : `autoMemoryDirectory` + surcharges locales) ; `.deepseek` et
-  `.routeur` sont gitignorés ; **depuis le 01/12/2026, `.claude/settings.json` est lui aussi
+  suivi** (local à la machine : `autoMemoryDirectory` + hooks + surcharges locales) ; `.deepseek`
+  et `.routeur` sont gitignorés ; **depuis le 01/12/2026, `.claude/settings.json` est lui aussi
   hors git** (retiré du suivi + gitignoré après que la bascule de variante y a fait entrer
-  `ANTHROPIC_AUTH_TOKEN` le 30/11 — clé déplacée vers `settings.local.json` avant commit,
-  jamais entrée dans l'historique). Seule `.mcp.json` (portée projet, sans secret) reste suivi
-  côté config. Ne jamais committer une clé, quel que soit le fichier.
+  `ANTHROPIC_AUTH_TOKEN` le 30/11 — clé déplacée vers `settings.local.json` avant commit, jamais
+  entrée dans l'historique). Seule `.mcp.json` (portée projet, sans secret) reste suivi côté
+  config. Ne jamais committer une clé, quel que soit le fichier.
+- **`settings.local.json` est chargé en permanence, quelle que soit la variante active** : il ne
+  doit **jamais** porter d'env de variante (`ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_BASE_URL`,
+  `ANTHROPIC_MODEL`…). Incident du 01/12 : la clé DeepSeek déplacée dedans s'injectait aussi dans
+  la variante `.natif_` → auth rejetée par api.anthropic.com (« login perdu »). Une clé de
+  variante ne vit que dans le fichier de cette variante (`.deepseek`, gitignoré) et dans le
+  `settings.json` actif (gitignoré).
+- **Hooks** : le bloc `SessionStart` vit dans `.claude/settings.local.json` (gitignoré, jamais
+  écrasé par les bascules de variantes) et restaure : (1) la clé SSH GitHub depuis
+  `/workspace/.secrets-ssh/` ; (2) le login Claude/MCP depuis `/workspace/.claude/.credentials.json`
+  vers `/root/.claude/.credentials.json`. Ne pas mettre les hooks dans `settings.json` ni dans les
+  variantes : ils disparaîtraient à la bascule ou se déclencheraient deux fois.
+- **Login Claude OAuth** : vit dans `/root/.claude/.credentials.json` (volatil ; access token
+  ~24 h, refresh token limité). Copie durable : `/workspace/.claude/.credentials.json`
+  (gitignorée), rafraîchie le 01/12/2026, refresh valable jusqu'au 25/12/2026. Si la variante
+  natif n'a pas servi d'ici là : refaire `claude login`, puis recopier
+  `/root/.claude/.credentials.json` → `/workspace/.claude/.credentials.json`.
+- **Sessions parallèles et login** : un jeton OAuth vit par **processus** (en mémoire). Les refresh
+  tokens tournent : une session dont le jeton mémoire est antérieur à un login/refresh d'une autre
+  peut être déclarée « Login expired » et **vider** le fichier partagé (`expiresAt: 0`, constaté le
+  01/12). Le login est coûteux (code par email, délai d'arrivée, validité courte du code). Règles :
+  (1) si une **ancienne** session réclame un login alors que la copie durable est bonne → **ouvrir
+  une session neuve** (elle lit le fichier), pas de `/login` ; (2) `/login` seulement si une session
+  neuve échoue aussi ; (3) après **tout** `/login`, resynchroniser immédiatement la copie durable
+  (`cp /root/.claude/.credentials.json /workspace/.claude/.credentials.json`) — jamais l'inverse.
 
 ---
 
@@ -168,8 +192,10 @@ les hypothèses dans les sources primaires (code exécuté, données réelles, c
 - Banc durable : `/workspace/.claude/projects/-workspace/memory/`, configuré par
   `autoMemoryDirectory` dans `.claude/settings.local.json` (fichier non suivi par git). ⚠️
   cette clé est ignorée si elle est écrite dans `.claude/settings.json`.
-- `/root` est volatil : après `claude.bat … build`, le hook `SessionStart` restaure la clé SSH ;
-  refaire le login MCP Atlassian.
+- `/root` est volatil : après `claude.bat … build`, le hook `SessionStart` (dans
+  `settings.local.json`) restaure la clé SSH **et** les credentials OAuth Claude/MCP
+  (`claudeAiOauth` + `mcpOAuth`). Si Jira MCP reste déconnecté malgré le hook, refaire le login
+  MCP Atlassian et recopier `/root/.claude/.credentials.json` vers la copie durable.
 - Plusieurs sessions/conteneurs et plusieurs outils (Claude, Codex, OpenCode) peuvent écrire le
   même `/workspace` : relire avant d'éditer, ne jamais lancer `git add -A`, `git reset --hard`
   ou `git clean -fd` sur l'arbre, ne pas supprimer un fichier qu'on n'a pas créé.
