@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: 9451ce2e-24bf-4084-b56c-49ef6c1d6428
-  modified: 2026-12-02T09:51:14.325Z
+  modified: 2026-12-07T09:13:14.368Z
 ---
 
 **Statut** : cause racine identifiée et documentée dans **ECT-507** (épic ECT-21 INTRANET,
@@ -130,6 +130,45 @@ reste indépendant : 2 requêtes DB à un jour d'écart (01/12, 02/12) montrent 
 
 Détail mineur sans rapport : artefact de mapping historique sur le code "8713" (375€ sur
 mars+avril, ancienne ligne DB à agence vide vs mapping actuel résolu) — cosmétique, pas creusé.
+
+## Suivi 07/12/2026 — comparaison dec-01 vs dec-07 + archivage mis en place
+
+Christophe a fourni une 2e capture (`nevea_json_dec-07`, vs `nevea_json_dec-01`) + bases
+`compilcerca`/`intranet` fraîchement restaurées en recette. Comparaison chiffrée (script
+python, mapping réel `pfp_nevea_site`/`sites`, requêtes directes `compilcerca.stats_agences`
+base='nevea' an=2026) :
+- JSON(dec-07) vs DB recette (restaurée indépendamment) : toujours quasi-parfait —
+  19 195 998,31€ vs 19 195 998,45€ sur 19,2M€, seul écart = l'artefact préexistant du code
+  "8713" (375€ mars+avril, déjà noté le 02/12). Reconfirme "pas un bug code/DB", cette fois
+  sur une DB qui n'est pas forcément issue du même run que le JSON.
+- Octobre reste le mois le plus bas de l'année (702 649,55€ dec-01 → 815 956,68€ dec-07,
+  +113 307€/+16% en 6 jours) mais ce n'est pas un simple "rattrapage" : grosse
+  **réallocation** entre sites (Blois 2849 : 48€→131 929€ ; Rilhac Rancon COA 2862 :
+  -42 278€ ; St Georges Baillargeaux COA 2860 : -27 669€ ; Nersac CERCA+COA : +37k à elles
+  deux) — mouvement plus violent que celui déjà noté le 02/12 (vendredi→mardi), pas en train
+  de se calmer.
+- **Cholet reste le point dur** : COA Cholet (idNevea 1369358) **exactement 0,00€ sur les 2
+  tirages** (dec-01 ET dec-07, aucun mouvement en 6 jours) pendant que le réseau bouge
+  fortement sur le même mois ; CERCA Cholet (1369294) bouge un peu (0,00€→787,50€, 2,3% des
+  33 942,57€ facturés). Plus net que l'observation du 02/12 : avant, tout le monde était bas ;
+  maintenant le réseau repart et Cholet COA ne suit pas du tout.
+- **Point secondaire repéré en chemin, pas creusé** : septembre (mois censé être plus "posé")
+  a aussi bougé fort (+31 832€), concentré sur un seul site — ECF BEQUET FORMATION
+  GELLAINVILLE (35077372) : 27 002€→57 693€ (+30 691€, plus que doublé). Pas lié à Cholet/IFP,
+  à garder en tête si le sujet "chiffres qui bougent" revient sur un autre site/mois.
+
+**Archivage mis en place** (demande explicite de Christophe, "il va falloir mettre en place un
+archivage... pour retracer si des anomalies sont identifiables") : patch dans
+`sources/applisWeb/nevea/production_nevea_sage.php::lectureProductionNevea()` — avant le
+`file_put_contents($localFileName, ...)` qui écrasait le cache mensuel sans historique (piège
+déjà noté dans `nevea/CLAUDE.md` le 02/12), copie l'ancien contenu vers
+`nevea_json/archive/AAAA-MM/AAAA-MM-JJ_HHMMSS.json`. `php -l` propre. **Non commité, pas
+déployé** — à la charge de Christophe (review + commit + MR, comme d'habitude), et vérifier
+que la branche qui tourne réellement en prod/recette reçoit bien ce fichier (divergences de
+branches déjà documentées sur ce dépôt). Détail complet dans `nevea/CLAUDE.md`.
+
+**Non fait à ce stade, à proposer** : pas encore posté de commentaire Jira ECT-507 avec ce
+suivi — à faire si Christophe valide (action visible par d'autres, pas prise sans accord).
 
 **Why** : reporting visible direction (Thomas = DGD), chiffres contradictoires présentés en
 réunion de dépense.

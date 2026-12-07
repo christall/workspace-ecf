@@ -38,7 +38,7 @@
 - [Workspace partagé : 3 outils, 3 Docker](reference_workspace_partage_3_outils.md) — Claude Code + Codex + OpenCode écrivent le même /workspace, même .git, même banc mémoire → relire avant éditer, jamais reset/clean/add -A, ne pas supprimer le travail d'un autre
 
 <!-- Mémoires présentes sur disque mais jamais indexées (pointeurs ajoutés le 26/10/2026) -->
-- [Bug CA Intranet IFP octobre 2026](project_bug_ca_intranet_ifp_oct2026.md) — JSON Nevea = DB à 6 centimes près partout : pas un bug code/DB, sujet 100% côté Nevea (creux d'octobre réseau entier, Cholet à 0 le pire cas) ; ECT-507
+- [Bug CA Intranet IFP octobre 2026](project_bug_ca_intranet_ifp_oct2026.md) — 07/12 : JSON=DB toujours OK (pas un bug code/DB) ; COA Cholet figé à 0€ 2 semaines de suite malgré reprise réseau ; archivage JSON ajouté (non déployé) ; ECT-507
 - [Profil utilisateur](user_profil.md) — développeur GPLearn (PHP/MySQL) chez ECF-CERCA, travaille en français, préfère sauvegarder en local plutôt que via git
 - [Pas de demande de confirmation systématique](feedback_confirmations.md) — procéder directement ; sauf destructeur irréversible ET git commit/push (ajouté 10/11, demander avant, tout dépôt)
 - [CLAUDE.md n'est pas une source factuelle](feedback_claudemd_not_a_factual_source.md) — un chiffre publié se source sur primaire (daté) ou se neutralise ; notes internes ≠ preuve
@@ -62,4 +62,5 @@
 - [Toujours MR, jamais push direct](feedback_toujours_mr_jamais_push_direct.md) — sources/* GitLab : même un fast-forward propre vers recette/production doit passer par une MR, pas un push direct — corrigé 01/12
 - [Portage pdo_4d PHP 8.5](project_pdo4d_php85.md) — pas d'API REST 4D → driver natif obligatoire ; branche **ECT-494** (applisWeb), commit 80a40e8 (remplace le fork 2016 déjà tracké sur recette) ; push + MR + build à la charge de Christophe ; à tester : accents (conversions mb neutralisées)
 - [Piège worktree --no-checkout + commit](feedback_git_worktree_no_checkout_commit.md) — index vide → le commit supprime tout l'arbre ; read-tree d'abord, et vérifier la portée après (vécu 30/11)
+- [Jira : toujours m'assigner](feedback_jira_assignee_christophe.md) — tout ticket créé par Claude doit avoir Christophe comme assignee dès la création, pas laissé non-assigné (demandé 03/12)
 
