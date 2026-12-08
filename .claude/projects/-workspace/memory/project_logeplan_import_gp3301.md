@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: 87576063-51c5-4d02-8071-ab3ca7130a96
-  modified: 2026-12-02T15:43:02.917Z
+  modified: 2026-12-08T10:41:00.668Z
 ---
 
 # Chantier import LogePlan → gp3301
@@ -16,6 +16,73 @@ définie, on utilisera celle revue par Guillaume pour un autre run »). Export C
 (4D) d'ECF CESR 33 (Gironde, 9 agences, 44 840 élèves, 45 446 contrats, historique depuis 1998)
 → importé dans GPLearn gp3301 (Bordeaux, base vierge recréée le 26/11/2026 depuis gp3701 Tours
 — cf. [[project_gp3301_base_vierge]]).
+
+## Vérification applicative du 08/12/2026 (Christophe, dans GPLearn) — plusieurs fils
+
+- **Base partagée `gp_services_cerca`** : `gp3301.options.cle='base_planning_resa'` (valeur
+  `gp_services_cerca`) fait basculer plusieurs écrans Stages (`places_stage_resa.sql.php`,
+  `eleves_stage_resa.sql.php`, `options_stage_resa.sql.php`, `charger1stage_resa.php`,
+  `Stages/sql/recherche.sql.php` — donc la recherche de stage elle-même) vers une base
+  **partagée entre agences CERCA**, totalement indépendante de `gp3301` (ses propres
+  `stage`/`plc_stg`/`g_user`, idstage dans les 100 millions, AUTO_INCREMENT=100006367 au
+  08/12 — système actif réseau-wide). Le groupe "Classes virtuelles" (`idguser=19,
+  idtpgu=2 'Fonction'`) que Christophe voyait n'est **pas** quelque chose créé par cet
+  import — c'est une donnée préexistante de `gp_services_cerca`, utilisée par 144/149
+  `plc_stg` de cette base (quasi le défaut universel). **Jamais modifié** `gp_services_cerca`
+  (consigne explicite de Christophe : on ne touche pas à ce partage) — seule `gp3301.options`
+  est éditable pour couper le lien si besoin (pas encore fait, décision en attente).
+- **Erreur JS `stages.js:272` (`Cannot read properties of undefined (reading 'descript')`)**
+  en ouvrant un stage "resa" (idstage 100005817) — piste identifiée mais pas creusée jusqu'au
+  bout : `window.charger1Stage()` a un mécanisme `idstage` préfixé `"resa:"` pour router vers
+  les bons endpoints `_resa` ; si ce préfixe n'est pas posé au bon moment (ex. depuis la liste
+  de recherche fusionnée gp3301+gp_services_cerca), le chargement interroge gp3301 pour un
+  stage qui vit dans gp_services_cerca → résultat vide → crash sur `data[0]["descript"]`.
+  **Hypothèse plausible pour le tout premier symptôme signalé** ("GPLearn ne me permet pas de
+  créer/modifier des stages") : si ce crash survient, `window.setStgFormEnabledState(true)`
+  (ligne 460, pourtant appelée avant l'AJAX) pourrait être annulé par un rechargement ultérieur
+  qui plante — **pas vérifié jusqu'au bout**, à reprendre si le symptôme persiste sur un vrai
+  stage gp3301 (pas un stage resa).
+- ✅ **Corrigé et exécuté — `plc_stg` manquant sur les vrais stages gp3301** : les 4 537 vrais
+  stages (ponctuel=0) avaient bien leurs élèves (stg_elv/plg_stg, correctif du 07/12) mais
+  aucune "place de stage" — jamais dans le périmètre de l'étape 13 (capacité/tarification
+  différée). Nouveau script **`outils/03_places_stage.py`** (étape 17, PLAN §8) : 4 537
+  `plc_stg` créées (idguser = groupe agence de `stage.agence`, nplaces = `MAX(plg_arg.
+  nb_places)`), **6 224 `stg_elv.idguser`**
+  mis à jour de 0 vers le groupe agence (nécessaire pour que `ninscr` compte réellement,
+  jointure `stg_elv.idguser=plc_stg.idguser`). Vérifié sur stage 2 (EYSINES, 28 places, 2
+  élèves) : `ninscr=2, NDispo=26` — exact. **Ne concerne pas** les stages ponctuels de
+  l'étape 14 (1,15M, pas de notion de capacité pour un mécanisme d'affichage planning).
+  ⚠️ **Correction du 08/12 (Christophe a eu raison de douter)** : 362 sessions sont sorties
+  à `nplaces=NULL` au premier passage ; j'avais conclu trop vite "aucune capacité dans la
+  source" en ne vérifiant que `capacite_eleve`. Le CSV a 3 autres colonnes de capacité
+  (`capacite_eleve_prevue`, `capacite_fp`, `capacite_inscrit_eleve`) — `capacite_eleve_prevue`
+  est non nulle et plausible (1-20) pour **183 des 362**. Corrigé : `plg_arg.nb_places`
+  backfillé (380 lignes) + `plc_stg.nplaces` recalculé pour ces 183 ; `step13_stages.py` prend
+  maintenant `capacite_eleve_prevue` en repli (jamais l'inverse — les deux diffèrent dans
+  18,6 % des sessions où elles sont toutes deux renseignées, `capacite_eleve` reste
+  prioritaire). **179 restent réellement sans capacité** (les 4 colonnes à 0) — vrai trou
+  LogePlan, vérifié cette fois sur les 4 colonnes avant de conclure.
+- **Décision en attente** : couper `base_planning_resa` (gp3301.options) temporairement pour
+  travailler sur les vrais stages sans la confusion avec gp_services_cerca — proposé par
+  Christophe, mécanisme identifié, pas encore exécuté (à confirmer si toujours utile
+  maintenant que `plc_stg` existe pour les vrais stages).
+- **Correction du même jour sur `capacite_eleve_prevue`** (Christophe a douté à raison de mon
+  premier constat « aucune capacité dans la source ») : 183 des 362 sessions à `nplaces=NULL`
+  récupérées (colonne CSV distincte, jamais lue initialement), `step13_stages.py` corrigé en
+  repli. 179 restent un vrai trou (4 colonnes de capacité à 0, vérifié cette fois). Détail
+  complet §5.2bis(i) de `PLAN-IMPORT-GPLEARN.md`.
+- **Bug PHP8 sans rapport avec cet import, trouvé en test applicatif** : `$jdbgSql` initialisé
+  à `null` puis écriture de propriété, régression propre à `php8.5_corrigée` (pas sur
+  `recette`, vérifié) introduite par sa campagne de compat PHP8 du 24/10. 14 fichiers, même
+  motif. **Ticket Jira ECT-520** (Epic ECT-476 PHP shell, sprint actif, assigné Christophe).
+  **Résolu sans commit** : `recette-131` n'était pas un nom à choisir pour une branche forkée
+  de `php8.5_corrigée` (ma première erreur) mais une branche EXISTANTE (la recette du fork
+  php8.5) — après `git fetch origin` par Christophe, `origin/recette-131` s'est révélée déjà
+  porteuse du correctif sur les 14 fichiers via son propre historique. `recette` n'a pas le
+  bug et n'en a pas besoin (décision Christophe : fork PHP 7.4 en voie d'extinction). 2
+  branches locales créées par erreur, supprimées, rien poussé. Reste à Christophe : faire
+  récupérer le correctif par `php8.5-ECT-486` (merge/rebase depuis `recette-131`, pas un
+  commit). Détail : `sources/GPLearn/CLAUDE.md` § Bug PHP8 `$jdbgSql = null`.
 
 ## Livrables
 
@@ -51,6 +118,44 @@ définie, on utilisera celle revue par Guillaume pour un autre run »). Export C
 
 Détail complet, décisions d'implémentation et anomalies : commentaires Jira ECT-498 du 01/12/2026
 (id 78204, 78209, 78224, 78234) + `import/rapports/*.log`.
+
+## ⚠️ Import rejoué intégralement à zéro le 07/12/2026 (demande explicite : « refais l'import à
+zéro avec le correctif ») — ce run remplace celui du 01-02/12 ci-dessus comme état courant
+
+Déclenché par la découverte du bug stages (ci-dessous § Étape 13). Séquence : sauvegarde
+mysqldump de gp3301 (305 Mo, `$CLAUDE_JOB_DIR/tmp`, non durable — à refaire si besoin futur) →
+purge chirurgicale (socle Tours préservé : 17 intervt via `map_monos`, 4 users via le mot de
+passe commun chiffré — **pas** via `map_administratifs`, lui-même corrompu par le bug `user`,
+cf. plus bas —, 70 produits via `xref_produits.decision`, groupes agence 105/107/109/111 via
+plage `idguser` connue 113-120 + `dts_gu` associé — **oublié puis rattrapé en cours de route** :
+`age_ress` n'était dans aucune liste de vérification initiale, 179 lignes orphelines
+retrouvées et purgées après coup, leçon = toujours établir la liste des tables cibles par grep
+exhaustif `INSERT INTO` sur tout `steps/*.py` + `outils/*.py`, pas à la mémoire) → TRUNCATE des
+tables 100 % créées par l'import → `reset_staging()` → rejeu complet étapes 1-16.
+
+**Résultat (vérifié table par table contre le 01/12, écarts expliqués, aucun non expliqué)** :
+identique au chiffre près sur 1-12 (9 agences, 44840 tiers, 276205+991483 factures/lfacture,
+163911 reglts, 12893 examen, 1364187→**1376560** plg_arg — l'écart vient uniquement de l'ajout
+net du bug stages résolu —, 649572 plg_ress, 1443809 aff_plg_lfac identique, écart HT 137583,44 €
+identique). **Bug stages résolu** : `map_stages` 4537 lignes/4537 distincts/**0 hors plage**
+(contre 4074 distincts/998 hors plage avant) ; sur les 4537 stages réels, **2231 ont ≥1 élève**
+(1791 avant), **2306 sont vides** (2746 avant, tous légitimement — confirmé `inscrits=0` côté
+source) ; `stg_elv` sur stages réels = **6224** (jamais atteint au 1er run, qui plafonnait à
+4931 à cause du bug). `intervt` actifs type=1 après dédup : 168 (identique). Détail technique
+complet (cause exacte, 2 bugs analogues trouvés en cours de route dans
+`step08c_aff_plg_lfac.py`/`step09_resultats.py`, 2 nouveaux scripts `outils/*_generique.py`) :
+`PLAN-IMPORT-GPLEARN.md` § 5.2 bis (f)(g)(h).
+
+**3 scripts corrigés pour ce rejeu (tous committables, Christophe valide)** :
+`step13_stages.py`, `step03_personnel.py` (même bug `lastrowid`/`executemany` que les stages,
+trouvé sur l'INSERT `user` en préparant le rejeu — impact réel plus large qu'estimé au
+07/12 matin : `map_administratifs` lui-même était corrompu, pas seulement « 6 collisions » —
+0 collision après correctif, vérifié), `step05_factures.py` (ctva renseigné dès l'INSERT +
+bascule de clôture ajoutée — les deux étaient faits à la main lors du 1er run, jamais reportés
+dans le script). **2 bugs analogues (même cause, constantes d'ancrage figées sur l'AUTO_INCREMENT
+du 1er run) trouvés et corrigés en cours de rejeu** dans `step08c_aff_plg_lfac.py` et
+`step09_resultats.py` — les deux ont planté avec un `AssertionError` propre avant toute écriture
+(aucune donnée corrompue), corrigés en calculant les bornes dynamiquement.
 
 ## Bug trouvé et corrigé pendant l'étape 12 (contrôles finaux) : montant HT recalculé au taux par défaut
 
@@ -130,7 +235,12 @@ rattacher les formateurs pour filtrer les ressources visibles dans le planning
     à reprendre séparément si besoin. État final par groupe (02/12, après fusion doublons ET
     filtre) : EYSINES B (116)=**37**, MERIGNAC (115)=6, TALENCE (120)=5, PESSAC (118)=2,
     BLANQUEFORT (119)=2, EYSINES MOTO (117)=1 — 0 sur CESR(113)/SECURITE ROUTIERE(114)/
-    CARBON BLANC(pas de groupe). Seuil = `MAX(plg_arg.date)` via `plg_ress`, requête
+    CARBON BLANC(pas de groupe). **Resserré une 3e fois le 08/12/2026** (après le rejeu du
+    07/12, Christophe en vérification applicative directe dans GPLearn : « beaucoup de
+    formateurs sans planning » dans le groupe) : seuil final **> 2026-08-31** — 12 formateurs
+    importés retirés du groupe (restent 25 importés + 17 préexistants, jamais touchés par ce
+    filtre). Constante mise à jour dans `outils/02_assoc_formateur_agence_generique.py`
+    (`SEUIL_ACTIVITE_EYSINES_B`). Seuil = `MAX(plg_arg.date)` via `plg_ress`, requête
     reproductible dans le rapport.
   - **Secrétaires/administratifs** : leur planning LogePlan (`admin_produit_plannif`,
     33 772 lignes) **a bien été importé** (100%, `plg_arg.iduser` ← leur `user.iduser`,
@@ -179,6 +289,26 @@ identique avant/après (le trigger `Tlfacture_bu` recalcule montht au passage, a
 **Correctif reporté dans `step08c_aff_plg_lfac.py`** (seul endroit possible : `aff_plg_lfac`
 n'existe pas encore à l'étape 5) — le 2e import n'aura pas besoin d'un correctif a posteriori.
 
+## Bug `plg_arg.qte` — corrigé le 03/12/2026 (signalé par Christophe)
+
+Beaucoup de créneaux collectifs restaient à `qte=0`. **Pas un bug d'import** : vérifié en
+source, `moniteur_produit_plannif.qte` (step08 pass 1) est à `'0'` pour **61% des 596 691
+lignes dans LogePlan lui-même**. `aff_plg_lfac.qte` (alimenté depuis `Produits_plannif_eleve.
+qte_fact`, fiable à 99,7%) est la bonne source une fois le rattachement élève fait — même
+contrainte d'ordre que `forfait` ci-dessus. Corrigé : **254 467 lignes** `plg_arg.qte`
+alignées sur `MAX(aff_plg_lfac.qte)` par `idplgarg` (0,16% des créneaux collectifs ont des
+`qte` différents entre élèves — `MAX()` pris sans creuser, négligeable). 5 671 créneaux
+restent légitimement à 0 (leur `aff_plg_lfac.qte` l'est aussi). **Correctif reporté dans
+`step08c_aff_plg_lfac.py`** (même bypass trigger `@_enrplg_pas_de_blagues_` que `stg_elv`/
+étape 14 — `Tplg_arg_au` appelle aussi `P_maj_date_eval_()`). 2 279 créneaux ont un `qte`
+non-nul mais différent de `aff_plg_lfac` — non touchés, hors périmètre du signalement.
+
+## Bug `agences.comptable` — corrigé le 03/12/2026 (signalé par Christophe)
+
+Les 9 agences restaient à `comptable=0` (colonne absente de l'INSERT de
+`step01_referentiels.py`). Toutes les agences doivent être comptables. Corrigé en base
+(9/9 → 1) et dans le script (colonne ajoutée, valeur 1 systématique).
+
 ## Étape 13 — Stages (`step13_stages.py`), implémentée le 02/12/2026 (différée au 1er run)
 
 Christophe a demandé d'implémenter la chaîne `plg_arg/plg_stg/stg_elv` restée vide (la vue
@@ -187,11 +317,32 @@ car `stage` n'avait jamais été peuplé — différé décidé le 30/11, pas un
 **Périmètre** : `Formation_base.type_stage='CONDUITE'` = 10 formations sur 132 (STAGE AM,
 MOTO ×2, VOITURE/AAC, PASSERELLE A2, POST-PERMIS...) ; les autres (TRADI/MODULE) sont déjà
 dans `plg_arg` via `step08_planning.py`, pas concernées.
-Résultat vérifié : **4 537 `stage`** (5 sans date exclues), **12 373 `plg_arg`+`plg_stg`**
-(1 par jour calendaire du créneau, pas de détail horaire dans la source → hdeb/hfin NULL,
-horsfact=1), **6 224 `stg_elv`** (6 437 inscriptions valides dans `resa_form_plannif`, 204
-doublons dédupliqués par la clé, 9 élèves non résolus). Vérifié en base : des stages
-**futurs** (2027) avec élèves réels existent (pas que de l'historique).
+Résultat annoncé par le script : **4 537 `stage`** (5 sans date exclues), **12 373
+`plg_arg`+`plg_stg`** (1 par jour calendaire du créneau, pas de détail horaire dans la source →
+hdeb/hfin NULL, horsfact=1), 6 437 inscriptions valides tentées dans `resa_form_plannif` → stg_elv.
+Vérifié en base : des stages **futurs** (2027) avec élèves réels existent (pas que de
+l'historique).
+⚠️ **Correction du 07/12/2026 : le chiffre « 6 224 stg_elv » ci-dessus n'a jamais été revérifié
+contre la base réelle — il était faux.** Le vrai total live est **4 931**, et surtout **~440 des
+4 537 stages réels (≈10 %) ont perdu la totalité de leurs élèves** à cause d'un bug distinct
+trouvé ce jour-là (signalement Christophe : « aucun élève inscrit dans les stages ? ») — détail
+complet, cause et correctif dans `PLAN-IMPORT-GPLEARN.md` § 5.2 bis (f). Court résumé : le
+pattern `first_id = tcur.lastrowid` après `executemany()` suppose une réécriture bulk par
+pymysql qui n'a lieu que si la clause VALUES est 100 % `%s` — celle de l'INSERT `stage` mélange
+des `NULL`/`0` littéraux, donc pymysql exécute ligne à ligne et `lastrowid` renvoie l'id de la
+**dernière** ligne du lot, pas la première. Conséquence : 998/4537 `id_planning_base` (22 %)
+pointent vers un `idstage` inexistant ; les `plg_stg`/`stg_elv` qui en résultaient ont été
+silencieusement supprimés quelques heures plus tard par le nettoyage préalable de
+`step14_stages_ponctuels.py` (non scopé à ses propres lignes) — d'où zéro trace aujourd'hui.
+**Sur les 4 537 stages réels** : 1 791 (39 %) ont ≥1 élève, 2 310 (51 %) sont légitimement vides
+(confirmé par le compteur `inscrits` de LogePlan lui-même dans la source — pas un bug), ~440
+(≈10 %) ont perdu ~1 293 inscriptions réelles par ce bug. **Même bug trouvé aussi dans
+`step03_personnel.py`** (insert `user`, `Fencrypt(...)` casse la même regex) : 6/251
+`map_administratifs` collisionnés. Les 10 autres `INSERT...VALUES` du programme utilisant ce
+motif `lastrowid+i` ont été testés contre la regex pymysql et sont sains. **Non corrigé sur
+gp3301 à ce stade** (recette, pas prod) — récupérable sans refaire l'import (ordre d'insertion
+= ordre d'auto-increment, reconstructible). Ne touche pas les 1 156 038 stages ponctuels de
+l'étape 14 (SQL serveur pur, pas de `lastrowid` Python).
 **Simplifications assumées, pas de valeur inventée** : `stage.tarif`/`idmodele` NULL
 (tarification `modeles`/`lmodele` différée, aucun prix fiable disponible) ;
 `stage.id_type_stage` NULL (pas de mapping fiable catalogue GPLearn ↔ 10 formations
@@ -265,14 +416,38 @@ identifiable dans l'export), `Relance_eleve`, pédagogie RC, conventions FP.
 
 1. **Vérification applicative par Christophe dans GPLearn** (connexion gp3301, dossiers
    élèves, planning, factures, remise en banque) — n'a pas encore eu lieu.
-2. Christophe soumet le classeur Excel à Guillaume (7.3/7.10) ; échange RC/FP (7.7).
-3. **2e import définitif** : rejouer le même programme (`Logeplan_CSV/import/steps/`) avec
-   le classeur corrigé par Guillaume, après sauvegarde de gp3301 et purge du staging
-   (`lib.staging.reset_staging()` + TRUNCATE des tables métier — la rejouabilité complète
-   n'a pas été testée dans ce run, à vérifier avant le 2e passage).
-4. Groupe 105 « EYSINES » relié à 3308 (02/12, fait) ; groupe 111 « BUREAU » (sans agence)
-   **toujours non résolu**, 2 vrais utilisateurs dessus, décision Christophe en attente.
-5. Doublons de formateurs : les 7 clusters trouvés ont été fusionnés (02/12). Reste la
-   décision sur les ~23 fiches moniteur creuses/non-humaines (noms vides, "ALLA") — purger
-   ou laisser, décision Christophe.
+2. Christophe soumet le classeur Excel à Guillaume (7.3/7.10) ; échange RC/FP (7.7). **Le rejeu
+   du 07/12 utilise toujours la version non validée** — refaire tourner le programme (rejouabilité
+   maintenant vérifiée, cf. point 3) une fois le classeur de Guillaume disponible.
+3. ✅ **Rejouabilité complète du programme vérifiée le 07/12/2026** (plus un simple « à vérifier ») :
+   sauvegarde + purge chirurgicale + `reset_staging()` + rejeu intégral des 16 étapes, chiffres
+   identiques au 1er run à l'exception du bug stages corrigé. Pour le **2e import définitif**
+   (classeur Guillaume) : rejouer la même séquence, méthode de purge chirurgicale documentée
+   dans ce fichier (section 07/12) et dans `PLAN-IMPORT-GPLEARN.md` § 5.2 bis (g).
+4. Groupe 105 « EYSINES » relié à 3308 (02/12, fait, confirmé intact après le rejeu du 07/12) ;
+   groupe 111 « BUREAU » (sans agence) **toujours non résolu**, 2 vrais utilisateurs dessus,
+   décision Christophe en attente.
+5. Doublons de formateurs : les 7 clusters sont refusionnés à chaque rejeu (script générique
+   désormais, `outils/00_fusion_doublons_formateurs_generique.py`). Reste la décision sur les
+   fiches moniteur creuses/non-humaines (noms vides, "ANCIEN MONO...", "SIMULATEUR HEURE") —
+   purger ou laisser, décision Christophe, inchangée depuis le 02/12.
 6. ECT-508 (bug PHP8.5 `guser_plgress.php`) : correctif en local à committer/déployer.
+7. ✅ **Bug `lastrowid` résolu et déployé sur gp3301 (recette) le 07/12/2026** — plus en attente :
+   import rejoué à zéro avec les scripts corrigés (`step13_stages.py`, `step03_personnel.py`,
+   `step05_factures.py`, et 2 bugs analogues trouvés et corrigés en route dans
+   `step08c_aff_plg_lfac.py`/`step09_resultats.py`). Les ~1 293 inscriptions stages et les
+   comptes `user` sont maintenant corrects nativement, pas de reconstruction a posteriori.
+8. **Vérification « totaux comptables fiche élève » (07/12, demande Christophe : « je n'ai pas
+   de totaux comptables dans les fiches élèves, formats numériques corrects ? »)** — testée et
+   fermée côté données/code, rien trouvé d'anormal au-delà du connu : types de colonnes corrects
+   (`decimal(12,2)`/`bigint`, pas de virgule-string), `Eleves/sql/charger1soldes.sql.php`
+   (enc_tot/fac_tot) ET les procs `PReleveEleve`/`PReleveEleve_soldes` (qui alimentent réellement
+   la grille « Pièces » du dossier, cf. `Eleves/js/dossier_cptgest.js` — **pas**
+   `charger1soldes.sql.php`, dont les totaux ne nourrissent qu'un formulaire caché pour
+   `solder_eleve.php`) renvoient des montants réels corrects sur 6 tiers testés (1 gros + 5 au
+   hasard) ; correspondance factures↔tiers vérifiée saine à grande échelle (37786/37791 élèves
+   source avec facture retrouvés en base, 99,99 %). **Seul point systématiquement à 0** :
+   `trsAConsommer`/`trsAFacturer` (`FFacturationDAvance`/`FTravauxEnCours`, liés au forfait) —
+   cohérent avec la décision déjà actée de différer `modeles`/`lmodele`/`tarifs_apf` (pas un bug
+   nouveau). **Si Christophe revoit un cas à 0 ailleurs** : redemander le code/fiche élève précis
+   (non reproduit sur l'échantillon aléatoire) plutôt que ré-ouvrir toute l'enquête.

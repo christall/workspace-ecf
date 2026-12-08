@@ -7,6 +7,28 @@
 > ⚠ **gp3301 a été recopiée de la prod vers la recette le 30/11/2026** : la cible contient
 > maintenant 1 agence « EYSINES » (code 3301), 17 ressources (`intervt`), 4 users, 58 modèles,
 > 70 produits — mais toujours 0 tiers/factures/planning.
+> **02/12/2026, après le 1er run** : fusion doublons formateurs + groupes agence/`gu_ressplg`
+> (méthode § 5.2 bis, scripts de référence non génériques dans `import/outils/`), **étape 13
+> `step13_stages.py`** (Planning_formation_base → stage/stg_elv/plg_stg, jusque-là différée)
+> et **étape 14 `step14_stages_ponctuels.py`** (⚠️ CRITIQUE § 5.2 bis e : sans elle, tout le
+> planning importé s'affiche sans élève dans l'écran réel) — tous à rejouer au 2e import.
+> **07/12/2026 : import rejoué intégralement à zéro** (bug stages § 5.2 bis (f) + bug analogue
+> `step03_personnel.py`/`step08c_aff_plg_lfac.py`/`step09_resultats.py` corrigés, détail § 5.2
+> bis (f) et (g)) — **tous les chiffres de la section « État final » ci-dessous sont ceux de ce
+> 2e passage**, vérifiés identiques (à la marge près) au 1er run, bug stages en moins. Les
+> scripts `outils/00_*_generique.py` et `02_*_generique.py` remplacent les versions figées du
+> 02/12 (non rejouables telles quelles) et sont la référence pour tout rejeu futur.
+> **08/12/2026, vérification applicative par Christophe** : **étape 17 `outils/03_places_stage.py`**
+> ajoutée (§ 5.2 bis (i)/§8.17, `plc_stg` jamais peuplée par l'étape 13) ; `step13_stages.py`
+> prend désormais `capacite_eleve_prevue` en repli quand `capacite_eleve` est à 0 (récupère 183
+> sessions sur 362 ; 179 restent un vrai trou source, les 4 colonnes de capacité du CSV étant à
+> 0). Seuil d'activité du groupe EYSINES B resserré une 3e fois (> 2026-08-31, § 5.2 bis (d)).
+> Découverte distincte, **hors périmètre de cet import** : une partie des écrans Stages de
+> GPLearn (recherche, places, fiche) bascule vers une base **partagée inter-agences**
+> `gp_services_cerca` quand `gp3301.options.cle='base_planning_resa'` est renseignée (valeur
+> actuelle : `gp_services_cerca`) — ne jamais écrire dans cette base partagée depuis ce
+> chantier. Décision en attente de Christophe : couper temporairement ce lien pour travailler
+> sans confusion sur les vrais stages gp3301 (mécanisme identifié, pas encore actionné).
 
 ---
 
@@ -183,6 +205,224 @@ générés pendant l'import. Règles générales :
 - **Inspecteurs** (53) → pas de table cible directe (GPLearn : inspecteurs hors système ?)
   → conserver en staging pour référence (examen.num_inspecteur). À trancher.
 
+### 5.2 bis — Doublons formateurs, groupes agence, `gu_ressplg` — ajouté le 02/12/2026 (1er run)
+
+Constaté après le galop d'essai, **à exécuter comme étapes à part entière du programme** (cf. §8,
+étapes 15-16, et étape 14 pour le point e ci-dessous) et **avant** toute vérification
+applicative, pas comme un correctif ponctuel :
+
+**a) `intervt.agence_def` n'est PAS un signal fiable par moniteur.** `Moniteur.csv.id_agence_defaut`
+est vide/0 pour la quasi-totalité des 162 lignes → `step03_personnel.py` leur donne toutes la
+même valeur de repli (`AGENCE_REAFFECTATION_3301`, = 3308 dans ce run). LogePlan (CESR 33,
+mono-site jusqu'à sa scission en 9 agences GPLearn) n'a historiquement jamais tracké d'agence
+par moniteur. **Ne jamais utiliser `agence_def` pour décider de l'agence d'un moniteur importé.**
+
+**b) Détection des formateurs dupliqués dans la source LogePlan elle-même** (constaté : au moins
+7 clusters sur 162, probablement un trait structurel de l'export, pas un accident isolé) :
+```sql
+SELECT UPPER(TRIM(nom)), UPPER(TRIM(IFNULL(prenom,''))), COUNT(*), GROUP_CONCAT(code)
+FROM intervt WHERE !desactive AND type=1
+GROUP BY 1,2 HAVING COUNT(*)>1;
+```
+Pour chaque cluster, le **survivant** = le code avec le plus d'activité réelle, dans cet ordre :
+nombre de lignes `plg_ress` > présence dans `age_ress` > rien (vide) ; égalité → code le plus
+petit. **Ne jamais choisir le survivant par ordre d'arrivée seul** — un doublon créé en second
+peut porter la vraie activité planning (vécu : THIMOTHEE OLIVIER, le survivant choisi n'était
+pas le premier code du cluster).
+Avant de fusionner, retrouver **toutes** les tables qui référencent `intervt.code` (ce schéma
+n'a aucune FK déclarée — `information_schema.key_column_usage` ne renvoie rien — seule une
+recherche par nom de colonne fonctionne) :
+```sql
+SELECT table_name, column_name FROM information_schema.columns
+WHERE table_schema=DATABASE() AND column_name REGEXP '^idress$|^ress$|^iress|_ress$|mono';
+```
+Sur ce run (gp3301, schéma copié de gp3701) : 27 tables candidates, seules 4 avaient des lignes
+réelles pour les codes fusionnés — `age_ress`, `heures_saisies`, `plg_ress`, `plg_ress_x`
+(+ `gu_ressplg`, traité à part, cf. (d)) — **à revérifier à chaque run**, ne pas réutiliser cette
+liste de 4 sans la recalculer (le schéma peut évoluer). Exclure les colonnes homonymes qui ne
+sont pas des FK (ex. `plg_arg.verrou_ress` est un booléen, pas un code ressource — vérifier le
+`data_type`) et les vues (`vplanningress`, `vheures_trav_*` — se mettent à jour seules).
+Fusion table par table (pas de FK déclarée = pas de cascade automatique, tout est manuel) :
+supprimer d'abord les lignes du perdant qui entreraient en collision de clé avec une ligne déjà
+existante du survivant (`DELETE a FROM t a JOIN t b ON <clé commune> WHERE a.idress=<perdant> AND
+b.idress=<survivant>` — **pas** de sous-requête `EXISTS` sur la même table, MySQL refuse
+« can't specify target table for update in FROM clause »), puis rediriger le reste
+(`UPDATE t SET idress=<survivant> WHERE idress=<perdant>`), puis vérifier `COUNT(*)=0` sous le
+code perdant. **Désactiver** les codes perdants (`intervt.desactive=1` + note dans
+`observations`) — ne jamais les supprimer.
+**Ne pas confondre avec les ressources non-humaines**, qui portent un nom mais ne sont pas des
+doublons de personne : `ANCIEN MONO` + prénom `POUR TRANSFERT xxxx` (bookkeeping d'historique de
+transfert d'agence, 5 occurrences ce run — à exclure de `gu_ressplg`, ne pas fusionner),
+`SIMULATEUR`/`HEURE` (1 occurrence, machine, aucune activité réelle — à exclure), `EVAL`/
+`TGD <agence>` et `SIMU1`/`SIMU2` (ressources d'évaluation/simulateur **légitimes**, avec une
+vraie activité planning par agence — celles-ci restent, ne pas les exclure ni les fusionner).
+
+**c) Rattachement formateur → agence par vote majoritaire planning** (pas `agence_def`, cf. a) :
+```sql
+SELECT pr.ress, t.agenceresp, COUNT(*) AS n
+FROM plg_ress pr JOIN aff_plg_lfac a ON a.idplgarg=pr.idplgarg JOIN tiers t ON t.code=a.tiers
+GROUP BY pr.ress, t.agenceresp;
+```
+Agence retenue = celle avec le plus grand `n` par `ress` (`intervt.code`). À faire **après** la
+fusion des doublons (b), sinon un doublon vide peut recevoir un repli par défaut incohérent avec
+son jumeau (vécu : 2 cas corrigés à la main dans ce run parce que fait dans le mauvais ordre).
+Pour les moniteurs sans aucune ligne de planning : repli sur `age_ress` (signal LogePlan réel,
+`agence_moniteur.csv`, pas le même problème qu'`agence_def` car renseigné par moniteur) ; à
+défaut, aucun signal fiable — ne pas deviner, défaut documenté + liste nominative pour revue
+(22 fiches à nom/prénom vides rencontrées ce run, probablement des coquilles à purger).
+
+**d) Groupes agence + `gu_ressplg`** : un groupe `g_user` (idtpgu=1) par agence, lié via
+`g_user_agences`. **Toujours vérifier `g_user_agences` directement avant de supposer qu'un
+groupe existant correspond à la bonne agence** — son `nom` peut être trompeur (vécu : groupe
+« EYSINES » lié par erreur à l'agence 3301 au lieu de 3308). `gu_ressplg(idguser, idress, tri)`
+contrôle qui apparaît coché dans l'écran planning par groupe (`BackOffice/guser_plgress.php`,
+requête `aSqlRess_RessPlg` dans `sql/params.sql.php`) — tri de l'écran :
+`ORDER BY IFNULL(tri,999999), type, nom`. **`tri` ne doit jamais être laissé NULL** sur une
+ligne insérée : sinon l'entrée coche bien la case mais ne remonte pas en tête de liste (se
+mélange avec les non-cochées, triée seulement par nom) — assigner un `tri` séquentiel par
+groupe (ex. 1000+ par ordre de code).
+
+**e) ⚠️ CRITIQUE — stages "ponctuels" : sans eux, le planning importé s'affiche sans élève.**
+L'écran planning (`Planning/sql/planning.sql.php`) affiche les élèves d'un créneau via
+`FListeElevesPlg(idplgarg)` — cette fonction lit **uniquement** `plg_stg JOIN stg_elv`,
+**jamais** `aff_plg_lfac`. Dans l'appli réelle, `Planning/sql/Enregistre.sql.php` (proc
+`PEnregistrePlg_ctr`) crée automatiquement, à chaque enregistrement d'un créneau via cet
+écran, un `stage` technique (`nom='(ponctuel)'`, `ponctuel=1`, `debut=fin=date du créneau`)
++ son `plg_stg` + les `stg_elv` des élèves — **indépendamment** de la facturation. Sans
+reproduire ce mécanisme, `aff_plg_lfac` est correct mais **invisible dans le planning
+affiché**. Vérifié en direct sur un créneau réel (avant/après le correctif) via
+`FListeElevesPlg()`.
+**Portée** : un stage ponctuel par `idplgarg` distinct ayant ≥1 ligne `aff_plg_lfac` (script
+`steps/step14_stages_ponctuels.py`, étape 14 — cf. § 8). Ne concerne pas les stages réels de
+l'étape 13 (CONDUITE), qui ont déjà leur propre stage non-ponctuel.
+**3 pièges rencontrés, résolus dans le script, à ne pas reproduire** :
+1. Jamais de boucle Python ligne-à-ligne/petits lots pour ce volume (1,15M lignes) — même
+   `executemany()` par lots de 5000 reste à ~50-80 lignes/s (des heures). Seule une approche
+   100% SQL serveur (idstage calculés par `ROW_NUMBER()` dans une table temporaire, puis
+   `INSERT...SELECT` massifs) tient le volume (quelques secondes à quelques minutes).
+2. **Trigger `Tstg_elv_ai`** (AFTER INSERT sur `stg_elv`) appelle `P_maj_date_eval_()` à
+   chaque ligne (cascade coûteuse sur `plg_arg`/`produits`/`res_ex`/`abspres`) — sans
+   précaution, ~25-30 minutes pour 1,15M lignes. **Coupe-circuit prévu par l'appli pour les
+   imports en masse** : `SET @_enrplg_pas_de_blagues_ = 1;` avant tout INSERT dans `stg_elv`
+   désactive l'appel (l'INSERT lui-même n'est pas affecté). Conséquence assumée :
+   `tiers.date_eval` n'est pas recalculé pour les lignes importées — cohérent avec la
+   pédagogie différée (décision 7.7).
+3. Une connexion MySQL tuée côté client continue côté serveur (même piège que documenté
+   ailleurs dans ce plan pour les écritures historiques) — une tentative "interrompue" a
+   fini par committer en double. Toujours vérifier `information_schema.innodb_trx` avant de
+   rejouer une tentative similaire, jamais supposer qu'un arrêt a tout annulé.
+
+**f) ⚠️ Bug trouvé le 07/12/2026 (signalé par Christophe : « aucun élève inscrit dans les
+stages ? »), dans `step13_stages.py` lui-même — distinct du point (e).** Le motif
+`first_id = tcur.lastrowid` après un `executemany()` suppose que pymysql réécrit l'INSERT en un
+unique `INSERT ... VALUES (...),(...),...` (auquel cas `lastrowid` = id de la **première** ligne
+du lot — comportement MySQL documenté). **pymysql ne réécrit que si la clause VALUES ne contient
+QUE des `%s`** (regex `RE_INSERT_VALUES` de `pymysql/cursors.py`, vérifié directement sur le
+vendor du projet) — toute valeur littérale mélangée (ex. `VALUES (%s,%s,%s,%s,%s,NULL,NULL,NULL,0)`,
+le cas de l'INSERT `stage` de cette étape) fait échouer la réécriture ; `executemany()` retombe
+sur une boucle `execute()` ligne à ligne, et `lastrowid` vaut alors l'id de la **dernière** ligne
+insérée, pas la première. `first_id + i` devient donc faux pour les 4 537 lignes du lot (décalage
+≈ taille du lot, 1000), avec deux conséquences mesurées sur gp3301 (recette) : **998/4537 (22 %)
+des `id_planning_base` pointent vers un `idstage` qui n'existe pas du tout**, et 463 valeurs sont
+partagées par 2 `id_planning_base` différents (quasi toutes entre deux valeurs déjà invalides —
+1 seule collision implique un vrai idstage existant). Les `plg_stg`/`stg_elv` créés avec ces
+idstage bidon ont ensuite été **supprimés silencieusement par le nettoyage préalable de
+`step14_stages_ponctuels.py`** (`DELETE ... WHERE NOT EXISTS (SELECT 1 FROM stage ...)`, non
+filtré sur `ponctuel`, pensé pour nettoyer les reprises de step14 lui-même mais agissant sur
+toute la table) — d'où l'absence totale de trace constatée le 07/12 (0 orphelin), alors que les
+lignes ont bien été insérées le 02/12 13h21 puis effacées le même jour 16h41 par l'étape
+suivante. **Résultat final mesuré** : sur les 4 537 vrais stages (CONDUITE), 1 791 (39 %) ont au
+moins un élève, 2 310 (51 %) sont légitimement vides (confirmé par le compteur `inscrits` de
+LogePlan lui-même, à 0 pour ces sessions dans la source — pas un bug), et **~440 sessions
+représentant ~1 293 inscriptions réelles et résolues ont été perdues** par ce bug (vérifié paire
+par paire contre `resa_form_plannif` + `map_eleves`). La mémoire de ce chantier (section « Étape
+13 ») affichait « 6 224 stg_elv » — **chiffre jamais réellement atteint, non revérifié après coup
+contre la base réelle** ; le vrai total live est 4 931. **Ne touche pas** les 1 156 038 stages
+ponctuels de l'étape 14 (construits en SQL pur côté serveur, sans `executemany`/`lastrowid`
+Python).
+**Même bug, même motif, repéré par balayage systématique dans `step03_personnel.py`**
+(`INSERT INTO user (...) VALUES (%s,%s,Fencrypt(%s, LENGTH(%s), 1, 4),%s,%s)` — l'appel
+`Fencrypt(...)` casse la même regex) : 6 des 251 `map_administratifs` (Administratifs→user)
+pointent vers le même `iduser` qu'un autre administratif — collision sans perte côté `user`
+lui-même, mais `iduser` potentiellement mal attribué sur `stage.iduser`/`plg_arg.iduser` des
+administratifs concernés par la collision.
+**Vérifié par test direct de la regex pymysql sur les 10 autres `INSERT...VALUES` du programme
+utilisant ce motif `lastrowid+i`** (`tiers`/`intervt`/`devis`/`factures`/`reglts`/`examen`/
+`plg_arg`×3/`documents`) : tous à placeholders `%s` purs, donc sains — **seuls ces deux-là sont
+concernés**, pas une classe de bug généralisée à tout le programme.
+**Correction pour le 2e import** : ne jamais lire `tcur.lastrowid` après un `executemany()` dont
+la clause VALUES contient autre chose que des `%s` séparés par des virgules — soit sortir les
+valeurs littérales en paramètres `%s` (même constantes), soit insérer ligne à ligne avec un
+`tcur.lastrowid` lu immédiatement après **chaque** `execute()` (déjà fait correctement par la
+boucle "Expansion jour par jour" de cette même étape pour `plg_arg`, qui n'est pas affectée).
+**Corrigé ET rejoué le 07/12/2026** (sur demande explicite de Christophe : « refais l'import à
+zéro avec le correctif ») : purge chirurgicale de gp3301 (socle Tours préservé : 17 intervt/4
+users/70 produits/groupes agence 105-107-109-111, voir § 5.2 bis (g) pour le détail exact de la
+purge), rejeu complet étapes 1-16 avec les scripts corrigés. **Résultat vérifié : `map_stages` —
+4537 lignes, 4537 idstage distincts, 0 hors plage** (contre 4074 distincts/998 hors plage avant
+correctif). Sur les 4537 stages réels : **2231 ont ≥1 élève** (contre 1791 avant), **2306 sont
+vides** (contre 2746 — tous légitimement vides désormais, confirmé par `inscrits=0` côté
+source). `stg_elv` sur stages réels = **6224** (le chiffre jamais atteint du 1er run).
+
+**(g) Même bug trouvé dans `step08c_aff_plg_lfac.py` et `step09_resultats.py` en préparant ce
+rejeu — différent de (f), mais même famille (une valeur figée sur le 1er run, invalide sur une
+base fraîchement purgée).** Ces deux scripts reconstruisent `map_plgarg_mono` (table de
+correspondance perdue : jamais persistée en staging, nécessaire parce que `step08_planning.py`
+ne la sauvegarde qu'en mémoire Python) via trois constantes **codées en dur sur le 1er run**
+(`PASS1_FIRST_IDPLGARG=529639`, `FIRST_INDIVIDUAL_IDPLGARG=2635630`,
+`FIRST_INDIVIDUAL_COUNT=699277`) — valides uniquement parce que le 1er run avait eu une
+purge/relance partielle qui avait décalé l'AUTO_INCREMENT de `plg_arg` de plusieurs millions
+(commentaire d'origine : « pass1+2 se termine à 1160101, mais la purge des individuels erronés
+avait déjà consommé des valeurs jusqu'à 2635629 »). Sur un rejeu propre (TRUNCATE avant
+step08), `plg_arg` repart de 1 et ces constantes ne correspondent à rien → `AssertionError`
+immédiate, **avant toute écriture** (pas de donnée corrompue, juste un arrêt). **Corrigé** :
+les deux scripts calculent maintenant `start_collectif=MIN(idplgarg)` et
+`FIRST_INDIVIDUAL_IDPLGARG=start_collectif+n_pass1+n_pass2` (comptés depuis les CSV sources,
+pas depuis un total figé) à chaque exécution — fonctionne quel que soit l'état de
+l'AUTO_INCREMENT. **Leçon pour une 3e exécution éventuelle** : persister `map_plgarg_mono`
+dans `import_logeplan.map_plgarg` (table de staging déjà prévue pour ça, jamais utilisée)
+directement depuis `step08_planning.py` éliminerait le besoin de reconstruction/détection
+d'ancre dans step08c/09/13 — pas fait ici par prudence (changer step08_planning.py, déjà
+vérifié correct, n'était pas nécessaire pour ce rejeu).
+
+**(h) Scripts `outils/` non génériques (00/02) régénérisés, cf. mémoire du chantier pour le
+détail d'exécution** : `00_fusion_doublons_formateurs_generique.py` (détecte les clusters et
+choisit le survivant dynamiquement, hors noms vides) et
+`02_assoc_formateur_agence_generique.py` (vote majoritaire + repli age_ress + défaut 3308 +
+exclusion ressources non-humaines + `tri` toujours renseigné + filtre activité EYSINES B —
+tout recalculé en SQL direct, sans fichier TMP ni mapping figé). Les anciens
+`00_fusion_doublons_formateurs.py`/`02_assoc_formateur_agence.py` restent comme **référence
+historique** (ils le disent eux-mêmes en tête de fichier) — ne plus les exécuter, utiliser les
+`_generique.py`.
+
+**(i) Places de stage (`plc_stg`) — signalé par Christophe le 08/12/2026 en vérification
+applicative, jamais dans le périmètre de l'étape 13 (tarification/capacité différée, § 7.3).**
+Les vrais stages (ponctuel=0) avaient bien leurs élèves (`stg_elv`/`plg_stg`, correctif (f))
+mais aucune "place de stage" : l'écran `Stages/sql/places_stage.sql.php` compte les inscrits
+par **groupe** (jointure `stg_elv.idguser=plc_stg.idguser`), or `step13_stages.py` laisse
+`stg_elv.idguser` à `0` (aucun `g_user` ne porte ce code). `import/outils/03_places_stage.py`
+(étape 17, après l'étape 16 — a besoin de `g_user_agences`) crée une ligne `plc_stg` par vrai
+stage (idguser = groupe agence de `stage.agence`, nplaces = `MAX(plg_arg.nb_places)`) et met à
+jour `stg_elv.idguser` vers ce même groupe. Vérifié sur l'écran réel (stage 2, EYSINES, 28
+places/2 élèves → `ninscr=2, NDispo=26`, exact). **Ne concerne pas** les stages ponctuels de
+l'étape 14 (mécanisme d'affichage planning, pas de notion de capacité).
+**Correction du même jour sur la source de `nb_places`** : 362 sessions sortaient à
+`nplaces=NULL` ; `capacite_eleve` (seule colonne lue par `step13_stages.py`) était bien à 0
+pour les 362, mais `capacite_eleve_prevue` (colonne distincte du CSV, jamais lue jusque-là)
+est non nulle et plausible (1-20) pour 183 d'entre elles — repli ajouté dans
+`step13_stages.py` (`capacite_eleve` prioritaire, `capacite_eleve_prevue` en repli seulement :
+les deux diffèrent dans 18,6 % des sessions où elles sont toutes deux renseignées). **179
+restent un vrai trou source** (`capacite_eleve`, `capacite_eleve_prevue`, `capacite_fp`,
+`capacite_inscrit_eleve` à 0 toutes les quatre — vérifié sur les 4 colonnes avant de conclure,
+pas seulement la première).
+**Découverte distincte, hors périmètre du script d'import** : une partie des écrans Stages
+(recherche, places, fiche) bascule vers une base **partagée inter-agences**
+`gp_services_cerca` dès que `gp3301.options.cle='base_planning_resa'` est renseignée (valeur
+actuelle : `gp_services_cerca`) — jamais écrit par cet import, ne jamais modifier cette base
+partagée depuis ce chantier. Décision en attente de Christophe (couper temporairement ce lien
+pour travailler sans confusion sur les vrais stages gp3301 — mécanisme identifié, pas encore
+actionné).
+
 ### 5.3 Catalogue — `Produits`, `Formation_base`, tarifs → `produits`, `modeles`, `lmodele`, `tarifs_apf`
 - **Produits (154) → produits** : cf. § 3.2 (codes, ctva, compta, typexam, horsplg).
   ⚠ les produits Tours (agence 3301) sont remplacés ; vérifier qu'aucun n'est référencé par
@@ -235,6 +475,21 @@ GPLearn n'a pas de table contrat : le contrat y est représenté par **la factur
 Le lien `Lig_facture_contrat.id_produit_plannif_eleve` (quasi toujours 0) et
 `Produits_plannif_eleve.id_facture_contrat` (renseigné à ~99,7 %) permettront d'alimenter
 `aff_plg_lfac` (numlig, numfact, idplgarg, qte, tiers) pour le planning→facturation.
+
+⚠ **`lfacture.forfait`** (0=Facturation directe / 1=Facturation d'avance / 2=Facturation de
+planning, légende dans `module_facturation/divs.php`) — **ne peut pas être posé à l'étape 5**
+(`aff_plg_lfac` n'existe pas encore). Mis à `1` pour toute ligne qui obtient un rattachement
+planning à l'étape 8c (`step08c_aff_plg_lfac.py`, en fin de script), `0` conservé sinon. Bug
+du 1er run (corrigé le 02/12/2026, signalé par Christophe) : cette mise à jour manquait,
+donc les 991 483 lignes importées étaient toutes restées à `0`.
+
+⚠ **`plg_arg.qte`** (créneaux collectifs, step08 pass 1) — **source `moniteur_produit_plannif.
+qte` non fiable : à `0` pour 61% des 596 691 lignes dans LogePlan lui-même**, vrai trou de
+données, pas un bug d'import. `aff_plg_lfac.qte` (alimenté depuis `Produits_plannif_eleve.
+qte_fact`, fiable à 99,7%) est la bonne source une fois le rattachement élève fait — même
+contrainte d'ordre que `forfait` ci-dessus (backfill en fin de `step08c_aff_plg_lfac.py`,
+`MAX(aff_plg_lfac.qte)` par `idplgarg`, 0,16% de créneaux collectifs avec des `qte`
+différents entre élèves non investigués). Corrigé le 03/12/2026, 254 467 lignes.
 
 ### 5.6 Encaissements — `Encaissement_contrat` (167 436) + `encaissement_facture` (267 475) → `reglts` + lettrage
 - reglts : numero (renuméroté), dtreg ← date_reglement, date ← date_reglement, tierspar ←
@@ -440,6 +695,32 @@ récupération éventuelle des fichiers (7.5), choix du mot de passe commun (7.4
 10. `Heures_moniteur` → heures_saisies ; `km_aac` → trajets_geoloc_aac.
 11. ANTS : Demande_ants → trs_ants ; gestion_document → documents/trs_docs_attaches/contrats.
 12. Contrôles finaux + rapports de rapprochement (§ 9).
+13. **`step13_stages.py`** — Planning_formation_base (sessions des formations
+    `type_stage=CONDUITE`) → `stage` + `plg_arg`/`plg_stg` (1/jour calendaire) + `stg_elv`
+    (§ 5.3). Implémentée le 02/12/2026 (différée au 1er run).
+14. **`step14_stages_ponctuels.py`** — ⚠️ CRITIQUE, cf. § 5.2 bis e : sans cette étape, le
+    planning importé (étape 8) s'affiche sans élève dans l'écran réel, même quand
+    `aff_plg_lfac` est correct. Idempotent, vérification d'intégrité intégrée — à exécuter
+    après l'étape 8c (`aff_plg_lfac`) et après l'étape 13 (stages réels).
+15. **Fusion des doublons formateurs** (§ 5.2 bis b, `import/outils/00_fusion_doublons_formateurs.py`
+    comme référence — pas blindement rejouable, régénérer les clusters via la requête de
+    détection) — avant l'étape 16, sinon rattachements incohérents entre jumeaux d'un cluster.
+16. **Groupes agence + `gu_ressplg`** (§ 5.2 bis c/d, `import/outils/01_creer_groupes_agences.py`
+    idempotent + `02_assoc_formateur_agence.py` comme référence) : rattachement
+    formateur→agence par vote majoritaire planning, création des groupes manquants,
+    peuplement `gu_ressplg` (`tri` non NULL).
+17. **Places de stage (`plc_stg`)** — signalé par Christophe le 08/12/2026 en vérification
+    applicative : les vrais stages (ponctuel=0) ont bien leurs élèves mais aucune "place de
+    stage" (`plc_stg`, jamais dans le périmètre de l'étape 13 — tarification/capacité
+    différée). `import/outils/03_places_stage.py` (à exécuter après l'étape 16, a besoin de
+    `g_user_agences`) : une ligne `plc_stg` par vrai stage (idguser = groupe agence de
+    `stage.agence`, nplaces = `MAX(plg_arg.nb_places)` du stage) + mise à jour de
+    `stg_elv.idguser` (laissé à 0 par l'étape 13) vers ce même groupe, nécessaire pour que
+    `ninscr` (jointure `stg_elv.idguser=plc_stg.idguser`) compte réellement les élèves. Ne
+    concerne pas les stages ponctuels de l'étape 14 (pas de notion de capacité/place pour un
+    mécanisme d'affichage planning). Script idempotent par garde (`ARRET si plc_stg non
+    vide`) — pas pensé pour une mise à jour incrémentale, à rejouer sur base fraîchement
+    repeuplée comme les autres `outils/`.
 
 (Phase 2 éventuelle : pédago RC, conventions FP.)
 

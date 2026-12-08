@@ -1,9 +1,10 @@
 > ⚠ Les entrées dont le fichier n'existe pas sont des mémoires perdues avec le home du conteneur (cf. [Emplacement durable des mémoires](reference_memoire_emplacement_durable.md)) : l'accroche d'une ligne est tout ce qui reste — ne pas supprimer, réécrire si le sujet redevient actuel.
 
 - [Scission des workspaces (26/11/2026)](project_workspace_split_20261126.md) — ici = ECF uniquement ; dépôt workspace-ecf poussé (main, d580633, 218 fichiers) ; restes = rebuild image (curl) et rotation clé DeepSeek
-- [Import LogePlan → gp3301](project_logeplan_import_gp3301.md) — 02/12 : CRITIQUE stages ponctuels corrigé (planning invisible sans ça) + stages/forfait/groupes/doublons, tout consigné PLAN §5.2bis/étapes13-16 ; reste groupe 111 BUREAU + fiches creuses
+- [Import LogePlan → gp3301](project_logeplan_import_gp3301.md) — 07/12 : import rejoué à zéro, bug stages (lastrowid/executemany, ~440 sessions) + 2 bugs analogues corrigés ; reste groupe 111 BUREAU + fiches creuses + classeur Guillaume
 - [No phone outreach](feedback_no_phone_outreach.md) — never suggest calling prospects/contacts, even as the fastest/only channel; written channels only, his durable preference
 - [Verify before asserting in long sessions](feedback_verify_before_asserting_long_sessions.md) — momentum erodes rigor; compacting doesn't fix it, checking does
+- [Check Jira before resuming from memory](feedback_check_jira_before_resuming.md) — memory can lag Jira; 07/12 ECT-507 nearly repeated a gap a 03/12 comment had already flagged
 - [Memory vs CLAUDE.md separation](feedback_memory_vs_claudemd_separation.md) — codebase facts → CLAUDE.md, user/workflow facts → memory, never both
 - [Don't rely on user's recollection either](feedback_dont_rely_on_user_recollection.md) — user self-assesses as unreliable on complex topics; verify their claims too, not just mine
 - [Ask before interpreting scope](feedback_ask_before_interpreting_scope.md) — general-category requests ("le code dangereux") get silently interpreted instead of clarified; state interpretation or ask BEFORE acting
@@ -38,7 +39,7 @@
 - [Workspace partagé : 3 outils, 3 Docker](reference_workspace_partage_3_outils.md) — Claude Code + Codex + OpenCode écrivent le même /workspace, même .git, même banc mémoire → relire avant éditer, jamais reset/clean/add -A, ne pas supprimer le travail d'un autre
 
 <!-- Mémoires présentes sur disque mais jamais indexées (pointeurs ajoutés le 26/10/2026) -->
-- [Bug CA Intranet IFP octobre 2026](project_bug_ca_intranet_ifp_oct2026.md) — 07/12 : JSON=DB toujours OK (pas un bug code/DB) ; COA Cholet figé à 0€ 2 semaines de suite malgré reprise réseau ; archivage JSON ajouté (non déployé) ; ECT-507
+- [Bug CA Intranet IFP octobre 2026](project_bug_ca_intranet_ifp_oct2026.md) — 08/12 : COA Cholet figé à 0€ ; archivage JSON poussé (2 branches, MR à ouvrir) ; fausse alerte mysql-fp du 03/12 clarifiée (routage recette) ; ECT-507
 - [Profil utilisateur](user_profil.md) — développeur GPLearn (PHP/MySQL) chez ECF-CERCA, travaille en français, préfère sauvegarder en local plutôt que via git
 - [Pas de demande de confirmation systématique](feedback_confirmations.md) — procéder directement ; sauf destructeur irréversible ET git commit/push (ajouté 10/11, demander avant, tout dépôt)
 - [CLAUDE.md n'est pas une source factuelle](feedback_claudemd_not_a_factual_source.md) — un chiffre publié se source sur primaire (daté) ou se neutralise ; notes internes ≠ preuve

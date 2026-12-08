@@ -3,3 +3,5 @@
 # Dépendances pip et rapports générés par l'import
 /import/vendor/
 /import/rapports/
+# Identifiants DB + mot de passe commun nouveaux users (jamais en clair dans git)
+/import/.env
