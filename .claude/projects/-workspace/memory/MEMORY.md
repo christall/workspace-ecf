@@ -1,7 +1,10 @@
 > ⚠ Les entrées dont le fichier n'existe pas sont des mémoires perdues avec le home du conteneur (cf. [Emplacement durable des mémoires](reference_memoire_emplacement_durable.md)) : l'accroche d'une ligne est tout ce qui reste — ne pas supprimer, réécrire si le sujet redevient actuel.
 
+- [ECF Rond-Point : prix LCP3/LCC](project_ecf_rondpoint_lcp3_lcc.md) — 09-10/12 : mécanisme produit_facturation confirmé en code (sources/GPLearn/CLAUDE.md), Eve avait déjà trouvé le bon champ ; réponse à Christophe en attente
+- [Aiguillage recette/recette-131](project_recette_recette131_aiguillage.md) — 14/12 : confirmé INVERSÉ sur GPLearn+applisWeb (recette-131=php8.5 réel, recette=php7.4 figé) ; côté prod, production/php8.5_production ont divergé, piste ouverte
 - [Scission des workspaces (26/11/2026)](project_workspace_split_20261126.md) — ici = ECF uniquement ; dépôt workspace-ecf poussé (main, d580633, 218 fichiers) ; restes = rebuild image (curl) et rotation clé DeepSeek
 - [Import LogePlan → gp3301](project_logeplan_import_gp3301.md) — 07/12 : import rejoué à zéro, bug stages (lastrowid/executemany, ~440 sessions) + 2 bugs analogues corrigés ; reste groupe 111 BUREAU + fiches creuses + classeur Guillaume
+- [CLAUDE.md concis même pour un incident](feedback_claudemd_concision.md) — fait+correctif+leçon en 3-5 lignes, pas un récit horodaté ; consolider en une passe, pas empiler
 - [No phone outreach](feedback_no_phone_outreach.md) — never suggest calling prospects/contacts, even as the fastest/only channel; written channels only, his durable preference
 - [Verify before asserting in long sessions](feedback_verify_before_asserting_long_sessions.md) — momentum erodes rigor; compacting doesn't fix it, checking does
 - [Check Jira before resuming from memory](feedback_check_jira_before_resuming.md) — memory can lag Jira; 07/12 ECT-507 nearly repeated a gap a 03/12 comment had already flagged
@@ -32,19 +35,19 @@
 - [Emplacement durable des mémoires](reference_memoire_emplacement_durable.md) — banc ECF-only dans /workspace/.claude/… (git) depuis le 26/11 ; /root/.claude/… est effacé à chaque rebuild d'image
 - [GLPI 13179 : regroupement Sage GPLearn](project_glpi13179_sage_regroupement.md) — 10/11 : vrai bug trouvé (Sage ignore Sens des lignes A, il faut Sens=G+signe négatif) corrigé en local PRD, pas commité ; VT confirmé non concerné (pas d'agrégation multi-lignes)
 - [EtatEcartsTTCSage — agence d'inscription](project_etatecartsttcsage_agence_inscription.md) — corrigé ET déployé (confirmé 09/11 par diff sur origin/production) ; détail dans sources/GPLearn/CLAUDE.md
-- [Nevea — Point compta Éléonore 13/10](project_nevea_pointcompta_1310.md) — 3/4 corrigés en local 18/11 (banques 1910, PRNV, agence gp1620 via comptable/agence_pri) ; IBAN hors périmètre
+- [Nevea — Point compta Éléonore 13/10 / ECT-458](project_nevea_pointcompta_1310.md) — 3 points livrés en recette 19/11 ; repassé Terminé le 09/12 (était ABANDONED sans explication depuis le 26/11)
 - [Chantier PHP8 GPLearn](project_gplearn_php8_chantier.md) — reprise : `sources/GPLearn/REPRISE-20261030.md` ; branche poussée sur origin, Drive en cours de migration, FICHES_RENS_DIR toujours en attente
 - [Recensement PHP8.5 généralisé](project_php85_recensement_general.md) — reprise : `sources/RECENSEMENT-PHP8.5.md` ; 7 apps, ecfcerca_ecom hors périmètre, PlanniFProWeb/ecfcoach_back incomplets
 - [Carte des dossiers ECF](reference_carte_dossiers_workspace.md) — périmètre ECF seul depuis la scission du 26/11 ; rôle des dossiers, règles sources/ (jamais commité ici) et frontière avec l'autre workspace perso
 - [Workspace partagé : 3 outils, 3 Docker](reference_workspace_partage_3_outils.md) — Claude Code + Codex + OpenCode écrivent le même /workspace, même .git, même banc mémoire → relire avant éditer, jamais reset/clean/add -A, ne pas supprimer le travail d'un autre
 
 <!-- Mémoires présentes sur disque mais jamais indexées (pointeurs ajoutés le 26/10/2026) -->
-- [Bug CA Intranet IFP octobre 2026](project_bug_ca_intranet_ifp_oct2026.md) — 08/12 : COA Cholet figé à 0€ ; archivage JSON poussé (2 branches, MR à ouvrir) ; fausse alerte mysql-fp du 03/12 clarifiée (routage recette) ; ECT-507
+- [Bug CA Intranet IFP octobre 2026](project_bug_ca_intranet_ifp_oct2026.md) — 10/12 : archivage JSON déployé jusqu'en production/php8.5_production (vérifié) ; cause racine Nevea toujours ouverte (Cholet à 0€) ; ECT-507
 - [Profil utilisateur](user_profil.md) — développeur GPLearn (PHP/MySQL) chez ECF-CERCA, travaille en français, préfère sauvegarder en local plutôt que via git
 - [Pas de demande de confirmation systématique](feedback_confirmations.md) — procéder directement ; sauf destructeur irréversible ET git commit/push (ajouté 10/11, demander avant, tout dépôt)
 - [CLAUDE.md n'est pas une source factuelle](feedback_claudemd_not_a_factual_source.md) — un chiffre publié se source sur primaire (daté) ou se neutralise ; notes internes ≠ preuve
 - [Connexion MySQL GPLearn](references/mysql_connection.md) — recette 192.168.1.130, user proc_stock (claude_agent mort le 19/11/2026)
-- [Base vierge gp3301 (Bordeaux)](project_gp3301_base_vierge.md) — RECRÉÉE 26/11/2026 ; 114/387 routines CHARSET corrompu, corrigé 01/12 — cause = bddTools trt_file sans --default-character-set, fixé dans bddData.php
+- [Base vierge gp3301 (Bordeaux)](project_gp3301_base_vierge.md) — ECT-534 : bug charset routines ; bddData.php corrigé+déployé 14/12, mais cause prod plus profonde = collation par défaut de la base gp3301 (utf8mb4 vs latin1 recette), ALTER DATABASE proposé non exécuté
 - [Base vierge gp2804](project_gp2804_base_vierge.md) — RECRÉÉE 26/11/2026 directement depuis gp3701 (plus par copie de gp3301) ; même script paramétré ; nom d'agence par défaut à ajuster
 - [Audit auth AD GPLearn 23/11](project_gplearn_audit_auth_ad_2311.md) — ldap_bind vide corrigé (EtatEcartsTTCSage.php, non commité) ; guillaume.magne a GP_Support/ACF dans 18 bases ; faille sérieuse trouvée : dts_gu sans contrôle de droit serveur (non corrigée)
 - [MCD GPLearn](references/mcd_gplearn.md) — MCD complet : architecture multi-bases, entités, relations, points clés de conception
@@ -55,7 +58,7 @@
 - [Bugs facturation GPLearn](projects/facturation_bugs.md) — 4 dysfonctionnements : localisation, causes, pistes de correction
 - [Bug PIST qte=0 — RÉSOLU](bugs/pist_qte0.md) — cause réelle : agence 7925 décochée comptable → collision de clé unique sur 7901
 - [Canaliser l'impatience de Christophe](feedback_canaliser_impatience_utilisateur.md) — permission explicite de dire « attendons » et de signaler ses approximations (24/11)
-- [ECT-359 agence inscription gpfp](project_ect359_agence_inscription.md) — MERGÉ 27/11 (MR 122/123 → php8.5_corrigée + recette) ; reste 100% Christophe : déploiement recette→prod + rattrapages agenceinsc par fenêtres de dates ; reprise = commentaire Jira 78035 + PlanniFProWeb/CLAUDE.md § ECT-359
+- [ECT-359 agence inscription gpfp](project_ect359_agence_inscription.md) — CLOS 11/12 : déployé + les 2 rattrapages exécutés intégralement sur prod (tout l'historique Névéa) ; ticket Terminé
 - [API Tempo (feuille de temps)](reference_tempo_api.md) — token dans sources/Echanges_claude_code/, api.eu.tempo.io/4, piège issueId numérique, conventions am/pm + report des jours de congé
 - [Tempo jour même = pas de Lucca](feedback_tempo_same_day_no_lucca.md) — demande pour le jour même ⇒ il travaille ce jour-là, remplir direct sans vérifier les absences
 - [Lien Sage cassé par PHP 7.4→8.5](project_lien_sage_php85.md) — ECT-490 (prod) OK au 30/11 ; jumeau recette **ECT-500** (betarct) créé 30/11, consignes = même script sqlsrv 8.5 ; exécution à la charge de Christophe

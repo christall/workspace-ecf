@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: 03461894-b3b0-4e0a-ad81-5c52cdf22e7a
-  modified: 2026-12-01T14:16:18.883Z
+  modified: 2026-12-14T15:33:34.789Z
 ---
 
 **État courant (26/11/2026)** : gp3301 a été supprimée puis recréée depuis **gp3701** (copie
@@ -69,3 +69,57 @@ Christophe) : `--default-character-set=latin1` ajouté à la commande `trt_file`
 exposée au même bug — elle rejoue un `mysqldump` d'une base déjà existante, qui recopie
 toujours le `CHARSET` explicite déjà présent sur chaque fonction source ; le trou ne s'ouvre
 que pour du SQL écrit à la main sans clause `CHARSET`, pas pour un dump.
+
+**RÉCIDIVE confirmée le 14/12/2026** : exactement **114 fonctions** à nouveau en
+`CHARSET utf8mb4`/`DEFINER=superuser@%` sur gp3301 — le correctif du 01/12 n'est plus en place.
+Trouvé en investiguant un bug signalé par Christophe (« bug SQL au chargement de la fiche
+élève » sur gp3301, ticket **ECT-534**, Epic ECT-12) : `Eleves/sql/charger1tiers.sql.php` →
+`call PCodeAccesEleve(...)` → `FNwPwd()` (une des 114) → `ERROR 1267 Illegal mix of collations`
+dès que `tiers.code_acces`/`password` est vide — **44 836/44 840 élèves** (99,99 %, l'import
+LogePlan ne les renseigne jamais) sont dans ce cas → quasi toutes les fiches élève plantent au
+premier chargement. Reproduit proprement (transaction annulée, élève quelconque `code=1`, pas
+un cas particulier). Détail technique complet : commentaire Jira ECT-534 du 14/12.
+**Cause probable de la récidive (non confirmée)** : le correctif du 01/12 dans `bddData.php`
+était **local à ce conteneur, jamais committé/déployé** (`sources/` n'est pas déployé
+automatiquement, cf. [[feedback_sources_edits_not_deployed]]) — un rejeu `bddTools` réel
+depuis l'environnement déployé, après le 01/12, reproduirait donc la même corruption sans que
+ce correctif local y soit pour quoi que ce soit.
+**Statut final de la journée du 14/12** : le correctif `bddData.php` (déployé recette+recette-131
++production+php8.5_production, OPcache rechargé sur `gp-app`) a bien réglé le cas recette, mais
+**pas le cas prod** — cause plus profonde trouvée en fin de journée : `gp3301` sur `mysql-learn`
+(prod) a `Database Collation=utf8mb4_0900_ai_ci` (vs `latin1_swedish_ci` en recette) — c'est
+cette collation de base, pas le client, qui détermine le charset hérité par une fonction sans
+`CHARSET` explicite. Correctif proposé (`ALTER DATABASE gp3301 CHARACTER SET latin1 COLLATE
+latin1_swedish_ci`) **pas encore exécuté**, décision Christophe. Détail complet et chronologie :
+commentaires Jira ECT-534 (14/12, plusieurs) ; mécanisme bddTools : `sources/applisWeb/
+bddTools/CLAUDE.md` § trt_file ; chaîne applicative GPLearn : `sources/GPLearn/CLAUDE.md`
+§ Chargement fiche élève.
+
+**Suite le 14/12, même jour — correctif enfin posé à la racine, mais nouvelle casse plus large
+entre-temps.** Le correctif du 01/12 décrit plus haut (« `--default-character-set=latin1`
+ajouté à `bddData.php`, non committé ») **n'était en réalité jamais présent** — vérifié par
+lecture directe de `applisWeb/bddTools/bddData.php::trt_file` le 14/12 : la commande `mysql`
+(`$tmpCnf` + `exec($cmd)`) ne portait aucun charset, exactement comme avant le 01/12. La
+mémoire précédente était fausse sur ce point (fix jamais durable, pas juste jamais déployé).
+
+Entre-temps, Christophe a relancé le rejeu des procédures stockées via **son bddTools local
+(WAMP)** — le même trou a rejoué **tous** les objets de `scripts-sql/GPLearn/*.sql` (pas que
+les 114 fonctions) via **son** client `mysql` Windows, dont le défaut est `cp850` (pas
+`utf8mb4` cette fois) : **367 routines sur ~380** + au moins 2 vues (`vrecherchetiers`,
+`fselectiontiers`) recréées en `cp850_general_ci` au lieu de `latin1_swedish_ci`. Les 114
+fonctions d'origine sont bien repassées en `latin1` (ce point-là est réglé), mais le rejeu a
+simultanément cassé un périmètre bien plus large que l'incident initial. Reproduit sur un
+élève réel (`idtiers=38892`, code_acces/password déjà remplis — donc **pas** `FNwPwd`/
+`PCodeAccesEleve` cette fois) : `FLoadETG()` plante avec la même famille d'erreur
+(`Illegal mix of collations (cp850_general_ci,IMPLICIT) and (latin1_swedish_ci,IMPLICIT)`).
+
+**Corrigé le 14/12 dans `bddData.php::trt_file`** : `default-character-set=latin1` ajouté à la
+section `[client]` du fichier de config temporaire (`$tmpCnf`) utilisé par `exec($cmd)`. Non
+committé (Christophe valide/committe). **Reste à faire** : rejouer une nouvelle fois les
+scripts stockés via `trt_file` (maintenant corrigé) pour que les 367 routines + les vues
+reviennent en `latin1` ; revérifier ensuite (recompte `information_schema.ROUTINES`
+`CHARACTER_SET_CLIENT`, + re-test `charger1tiers` sur 38892 et un élève générique).
+**Leçon** : `trt_file` hérite du charset par défaut du client `mysql` **de la machine qui
+l'exécute** — Linux/CI et le WAMP de Christophe n'ont pas le même défaut (`utf8mb4` vs
+`cp850`), donc ce bug peut resurgir sous une forme différente à chaque environnement tant que
+le charset n'est pas pinné explicitement — maintenant fait.

@@ -1,11 +1,11 @@
 ---
 name: project-ect359-agence-inscription
-description: "ECT-359 (épique ECT-23 PROJET FP) : agenceinsc gpfp = site d'affectation NEVEA de l'apprenant — codé 25/11, poussé + MERGÉ 27/11 (MR 122/123 dans php8.5_corrigée et recette) ; reste déploiement recette→prod + rattrapages agenceinsc par fenêtres de dates (charge Christophe)"
+description: "ECT-359 (épique ECT-23 PROJET FP) : agenceinsc gpfp = site d'affectation NEVEA de l'apprenant — CLOS le 11/12/2026 : déployé prod (b5204df) + les 2 rattrapages exécutés intégralement sur tout l'historique Névéa jusqu'à 2027+ ; incident CREAC Brive corrigé ; Tempo/Jira à jour"
 metadata:
   node_type: memory
   type: project
   originSessionId: 1d204190-cfb9-43be-a222-d75e47cbd9c4
-  modified: 2026-12-01T08:10:27.128Z
+  modified: 2026-12-11T13:15:00.325Z
 ---
 
 Ticket **ECT-359** « Agence inscription gpfp à corriger » (Story, epic ECT-23 PROJET FP, reporter Tom Boutin,
@@ -193,3 +193,16 @@ rien écrit (clé de tableau PHP numérique auto-castée en int, comparaison str
 `php -l` OK). **Relancé après correctif — confirmé en base** : site 84 (Limoges CERCA) et site 85
 (Limoges COA) à `agence=8713` ; Brive (sites 74/79) intact à `1910`. Étape rattrapage pfp_nevea_site
 close. Reste : commit Windows (inclut ce correctif) + déploiement + `rattrappe_agenceinsc_gpfp.php`.
+
+**État au 10/12/2026** : déploiement confirmé jusqu'en production (`b5204df`, merge propre
+recette→production, ECT-447 inclus). `rattrappe_agence_pfp_nevea.php` exécuté sur recette ET
+prod (Limoges 84/85 → 8713). Incident vécu sur prod : `confirmer=1` sans filtre `idnevea=` a
+aussi écrit l'écart CREAC Brive interdit (site 79, 1910→1901) — corrigé par `UPDATE` manuel le
+même jour ; la consigne avait été redite deux fois mais contournée sous l'effet de la vitesse
+d'exécution, un garde-fou code serait plus fiable qu'une instruction verbale (proposé, pas
+fait). `rattrappe_agenceinsc_gpfp.php` : rattrapage prod terminé sur tout l'historique Névéa,
+par tranches, 10-11/12 : 2026 (2213/176 + 492/0 + 4825/1216), 2025 (6798/1401), 2023-2024
+(6191/104), avant 2023 (2105/11), 2027+ sans borne haute (3844/107) — toutes tranches propres
+(écritures = à aligner). **Chantier clos le 11/12/2026.** Détail : `PlanniFProWeb/CLAUDE.md`
+§ ECT-359. Tempo 10/12 rempli (2×4h, 69931) ; ECT-359 transitionné *En cours* puis *Terminé*
+(commentaire final), ECT-447 commenté.

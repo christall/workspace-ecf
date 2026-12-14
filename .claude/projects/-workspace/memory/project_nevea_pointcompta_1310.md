@@ -1,11 +1,11 @@
 ---
 name: project-nevea-pointcompta-1310
-description: "Ticket compta Éléonore MICHAUD 13/10/2026 (mail Point compta / suite réunion 11/09) — banques 1910, PRNV, agence d'inscription gp1620 — 2/4 corrigés en local le 18/11"
+description: "Ticket compta Éléonore MICHAUD 13/10/2026 (mail Point compta / suite réunion 11/09) = Jira ECT-458 — banques 1910, PRNV, agence d'inscription gp1620 — 3 points livrés en recette 19/11, ticket ABANDONED 26/11 par Christophe lui-même sans commentaire"
 metadata:
   node_type: memory
   type: project
   originSessionId: ce07c49c-5301-404f-822b-354a7bfec1d8
-  modified: 2026-11-18T15:07:50.145Z
+  modified: 2026-12-09T13:58:06.328Z
 ---
 
 Source : mail « Point compta » d'Éléonore MICHAUD (compta), 13/10/2026, point jugé
@@ -43,8 +43,23 @@ Source : mail « Point compta » d'Éléonore MICHAUD (compta), 13/10/2026, poin
 
 **Why:** ticket compta avec attente explicite de bouclage ("chaque point traité et confirmé à
 la compta") — Éléonore attend un retour point par point, pas un correctif silencieux sans suivi.
-**How to apply:** à la reprise, (a) vérifier si Christophe a testé/déployé les points 1 et 3
-(fait en local seulement, jamais exercé en conditions réelles Sage) ; (b) pour le point 4,
-obtenir soit un accès gp1620, soit la confirmation de Christophe sur l'hypothèse de recodage
-avant d'écrire le moindre script ; (c) pour le point 2, confirmer avec Christophe que c'est
-bien une action Sage pure sans rapport avec ce dépôt.
+**How to apply:** pour le point 2 (IBAN), confirmer avec Christophe que c'est bien une action
+Sage pure sans rapport avec ce dépôt — ce point n'apparaît pas dans la description Jira
+elle-même (seulement dans la PJ email), donc pas tracké comme livrable du ticket.
+
+**Mise à jour 09/12/2026 — dénouement Jira ECT-458** (ce ticket compta = ECT-458) :
+les 3 points de la description Jira (banques 1910, PRNV, agence d'inscription gp1620 — pas
+l'IBAN, cf. ci-dessus) ont bien été commités et mergés dans `recette` le 19/11/2026 08:59
+(MR applisWeb !107 ; commits + MR gplearn !351/!352 ; + rattrapage EtatEcartsTTCSage.php sur
+`php8.5_corrigée`). Christophe passe le ticket "In progress" → **"Livré en recette"** le
+19/11 10:21. Puis, **26/11 10:47, Christophe lui-même** (même accountId que l'assignee, pas un
+bot) passe le ticket directement "Livré en recette" → **"ABANDONED"**, sans commentaire Jira et
+sans ticket doublon lié (vue evidence vide). Rien dans l'historique Jira n'explique ce
+changement. Deux hypothèses non tranchées : abandon volontaire pour raison non tracée, ou
+mauvais clic (les deux statuts tombent dans la même catégorie "Terminé", donc visuellement
+indistincts sur un board filtré par catégorie). **09/12/2026, suite** : sur demande explicite de
+Christophe ("bascule le en terminé"), transitionné ABANDONED → "Terminé(e)" (transition id 31,
+distincte de la transition "ABANDONED" id 6 et de "Livré en recette" id 13). Pas de nouvelle
+confirmation de sa part sur la cause du passage en ABANDONED — probablement le mauvais clic.
+Le code livré en recette le 19/11 est probablement toujours là ; si le sujet ressort, vérifier
+l'état réel avant de recorriger plutôt que de supposer une régression.

@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: feedback
   originSessionId: 396ac3f1-ca0b-4c87-9c3f-c95ba2ee5afc
-  modified: 2026-11-04T14:49:22.858Z
+  modified: 2026-12-08T08:31:49.091Z
 ---
 
 When a task needs a capability that seems unavailable (live DB query, running a specific server), don't just prepare the handoff and call it blocked — try the obvious direct path first, since the assumption that it's unreachable may itself be wrong.
@@ -32,3 +32,12 @@ Unclear whether this is specific to background-job sessions vs interactive ones 
 `/workspace` 9p mount confirmed this was the *same* container as the interactive session in
 this case, so it's not a separate sandbox) — re-test DNS first on the next occurrence, this
 addendum is about the workaround, not a confirmed permanent gap.
+
+**Addendum (08/12/2026)**: the recette-only scoping isn't an ad-hoc restriction per host — it's
+structural. All DB access here resolves through `gpcontrolserveurs.bases_serveurs` (logical
+database → physical server), which Christophe has pointed at recette for this container; `mysql-fp`
+(prod) is simply never reachable through that table from here, confirmed by Christophe, not
+something to retest by IP. Detail in root `CLAUDE.md` § Architecture CERCA. This is also why a
+result from here can legitimately differ from a reproduction done elsewhere (WAMP, prod) without
+either side being wrong — check which physical server answered (`@@hostname`/`@@server_uuid`)
+before treating such a gap as a bug, cf. [[feedback_check_jira_before_resuming]].

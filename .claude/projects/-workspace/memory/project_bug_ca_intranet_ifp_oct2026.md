@@ -1,11 +1,11 @@
 ---
 name: project_bug_ca_intranet_ifp_oct2026
-description: "CA Intranet IFP octobre 2026 instable — confirmé 100% côté Nevea (JSON=DB parfait), plus un sujet de code/DB ; ticket ECT-507"
+description: "CA Intranet IFP octobre 2026 instable — confirmé 100% côté Nevea, pas un sujet code/DB ; archivage JSON corrigé+commité 09/12, push à faire par Christophe ; ECT-507"
 metadata:
   node_type: memory
   type: project
   originSessionId: 9451ce2e-24bf-4084-b56c-49ef6c1d6428
-  modified: 2026-12-07T09:13:14.368Z
+  modified: 2026-12-10T12:07:08.746Z
 ---
 
 **Statut** : cause racine identifiée et documentée dans **ECT-507** (épic ECT-21 INTRANET,
@@ -162,13 +162,79 @@ archivage... pour retracer si des anomalies sont identifiables") : patch dans
 `sources/applisWeb/nevea/production_nevea_sage.php::lectureProductionNevea()` — avant le
 `file_put_contents($localFileName, ...)` qui écrasait le cache mensuel sans historique (piège
 déjà noté dans `nevea/CLAUDE.md` le 02/12), copie l'ancien contenu vers
-`nevea_json/archive/AAAA-MM/AAAA-MM-JJ_HHMMSS.json`. `php -l` propre. **Non commité, pas
-déployé** — à la charge de Christophe (review + commit + MR, comme d'habitude), et vérifier
-que la branche qui tourne réellement en prod/recette reçoit bien ce fichier (divergences de
-branches déjà documentées sur ce dépôt). Détail complet dans `nevea/CLAUDE.md`.
+`nevea_json/archive/AAAA-MM/AAAA-MM-JJ_HHMMSS.json`. `php -l` propre. **Correction 08/12 : en
+fait committé et poussé** le 07/12 15:53 (hash `c816e2e0`/`6899c107`, branche
+`nevea-archivage-json-recette`, `origin` à jour) — cohérent avec la règle clarifiée le 08/12 dans `sources/CLAUDE.md` et le `CLAUDE.md` racine
+(§ Dépôt git) : Claude committe sur demande explicite dans `sources/`, Christophe pousse. Pas
+une entorse. Reste : pas encore mergé vers
+recette/production (MR à ouvrir, comme d'habitude), et vérifier que la branche qui tourne
+réellement en prod/recette reçoit bien ce
+fichier (divergences de branches déjà documentées sur ce dépôt). Détail complet dans
+`nevea/CLAUDE.md`.
 
-**Non fait à ce stade, à proposer** : pas encore posté de commentaire Jira ECT-507 avec ce
-suivi — à faire si Christophe valide (action visible par d'autres, pas prise sans accord).
+**Commentaire Jira posté** (ECT-507, commentId 78596, 08/12) : travail + résultats ci-dessus,
+plus la clarification mysql-fp ci-dessous.
+
+## Fausse alerte 03/12 → clarifiée 08/12 : gpcontrolserveurs.bases_serveurs route vers la recette
+
+Un commentaire Jira du 03/12 (78388, à lire si on reprend ce ticket) rapportait une
+**reproduction via le WAMP de Christophe** donnant des chiffres totalement différents
+(Cholet = 63 160,54€, pas 0€ ; total octobre = 1 314 230,18€ sur 14 agences, pas 17) de tout ce
+qui avait été trouvé en interrogeant directement `compilcerca` depuis ce conteneur. Cause
+identifiée à l'époque : le WAMP se connecte à `mysql-fp:3309`, alors que ce conteneur interroge
+`gp-mysql-rct`/192.168.1.130 — deux serveurs MySQL distincts (vérifié par `@@server_uuid`).
+Conclusion du 03/12 : **« à ne pas considérer comme clos tant que ça n'est pas revérifié sur le
+bon serveur »** — `mysql-fp` identifié dans ma mémoire comme un serveur de **prod**, hors
+périmètre de ce conteneur (cf. [[feedback_handoff_when_env_lacks_capability]]), donc
+impossible à revérifier moi-même.
+
+Je n'avais pas vu ce commentaire avant de refaire la même comparaison le 07/12 (sur le même
+`gp-mysql-rct`) — j'ai repris le fil sur la base de ma mémoire locale, qui ne l'avait pas
+enregistré, sans relire Jira d'abord. Signalé à Christophe le 08/12 avant de publier quoi que
+ce soit de plus sur Jira.
+
+**Clarifié par Christophe (08/12) : ce n'est pas une anomalie.** L'accès aux bases depuis ce
+conteneur passe par la table de répartition `gpcontrolserveurs.bases_serveurs` (base logique →
+serveur physique), configurée pour router systématiquement vers la **recette**, jamais la prod.
+Christophe y restaure les bases nécessaires au fur et à mesure des besoins (comme
+`compilcerca`/`intranet` le 07/12 pour cette analyse) — ce n'est pas un snapshot figé une fois
+pour toutes, mais pas non plus une anomalie à corriger. Détail du mécanisme : `CLAUDE.md`
+racine § Architecture CERCA (ajouté le 08/12). **Donc** : les chiffres recette de ce ticket (02/12 et 07/12) restent la
+référence valide pour tout ce qui est vérifiable depuis ce conteneur ; le repli du 03/12 est
+levé pour le point "quel serveur" — mais la question annexe qu'il soulevait (sélection
+14 vs 17 agences vs la sélection "CA PROD" à 51 agences) reste, elle, non tranchée.
+
+**Leçon** : pour un ticket actif sur plusieurs sessions, relire les commentaires Jira récents
+avant de reprendre sur la seule foi de la mémoire locale — celle-ci peut être en retard sur
+Jira si une session antérieure a commenté sans mettre à jour le fichier mémoire (cf.
+[[feedback_verify_before_asserting_long_sessions]]).
+
+## Clos le 10/12/2026 — archivage JSON déployé jusqu'en production
+
+Vérifié par `git merge-base --is-ancestor` (ce dépôt partagé, pas besoin de fetch) : le fix
+`4617331` (recette) est ancêtre de `origin/production` ; le fix `0359b70` (recette-131) est
+ancêtre de `origin/php8.5_production` (pas de `origin/production` tout court — lignée PHP 8.5
+distincte, normal). Les 2 MR ont donc été mergées et déployées sur leurs lignées respectives.
+Chantier archivage JSON terminé de bout en bout (code → recette/recette-131 → prod/php8.5_prod).
+Reste ouvert, hors de ce dépôt : la crontab de `nevea_json_archive_quotidien.php` côté serveur
+(cf. `nevea/CLAUDE.md`), et la cause racine Nevea elle-même (Cholet toujours à 0€ au dernier
+constat du 07/12 — ce fix n'y change rien, c'est un outil de traçage, pas un correctif du
+problème).
+
+## Suivi 09/12/2026 — correctif de périmètre + topologie des branches
+
+Christophe a repéré que `nevea_json_archive_quotidien.php` (07/12) copiait tout `*.json` sans
+filtre (`ENC_*.json`, années passées). Corrigé : ne garde que `AAAA-MM.json` de l'année en cours.
+Commité (via worktrees, checkout principal `ECT-458` non touché) sur les 2 branches existantes :
+`nevea-archivage-json-recette` (fix `4617331`) et `nevea-archivage-json-php85c` (fix `0359b70`).
+Pas poussé (jamais fait par Claude ici, SSH GitLab non autorisé). Détail dans `nevea/CLAUDE.md`.
+
+**Découverte en aparté, utile au-delà de ce ticket** : `php8.5_corrigée` a été remplacée par
+**`recette-131`** (confirmé ancêtre direct par `git merge-base --is-ancestor` après que Christophe
+a fait le `git fetch origin` que je ne peux pas faire moi-même). `recette-131` a déjà fusionné la
+version *avant* le correctif du 09/12 — la 1re MR y est probablement close, il en faudra une
+nouvelle pour le fix. Consigné dans `applisWeb/CLAUDE.md` (nouvelle section "Branches — lignée
+PHP 8.5") pour que la prochaine session ne cherche pas `php8.5_corrigée` à tort.
 
 **Why** : reporting visible direction (Thomas = DGD), chiffres contradictoires présentés en
 réunion de dépense.

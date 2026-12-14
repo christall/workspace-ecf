@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: 842372fd-6a2c-4d81-8080-7907cad8439f
-  modified: 2026-11-16T09:45:23.728Z
+  modified: 2026-12-09T08:43:45.527Z
 ---
 
 **✅ INCIDENT 16/11/2026 — remises en banque 1301 cassées — CORRIGÉ EN RECETTE ET EN PROD,
@@ -197,3 +197,21 @@ sens inversé (gp1301 dans gp1302) à cause d'easysysteme (gp1302 porte les cred
 02/11 a été contredit par un signalement terrain concret le 04/11 (cf. réouverture en tête de
 fichier). Reprendre à l'investigation de l'incident Eve avant de retraiter `*LPP`/6 ou les
 doublons formateurs par nom (toujours ouverts, non liés à l'incident).
+
+---
+
+**09/12/2026 — `gp1302` sur la recette (`gp-mysql-rct`) remplacée par une copie light
+anonymisée.** Christophe a restauré une nouvelle version de `gp1302` ce matin (toutes les
+tables recréées entre 09:22 et 09:25, confirmé par `information_schema.tables.create_time`) :
+364 tables, ~2,7 Go. Anonymisation vérifiée par échantillon sur `tiers` : `email` et `tel`
+remplacés par un gabarit déterministe (motif `<code>` injecté, ex. un alias `xyz.com` pour
+l'email, un numéro générique pour le tel), `nom`/`prenom` non neutralisés sur les lignes
+observées. **Conséquence : l'état ligne-à-ligne constaté lors de l'investigation Eve de
+novembre (TGD code 371, Stéphane R code 175, Pascale code 358, plages `idplgarg`) ne reflète
+plus forcément le contenu actuel de cette base** — les correctifs eux-mêmes ont été exécutés en
+PROD (pas seulement en recette) donc ne sont pas perdus, mais toute requête de vérification
+désormais lancée sur `gp-mysql-rct`/`gp1302` repart d'un jeu de données neuf, pas de celui
+daté de l'investigation. Ne pas réutiliser les chiffres de ce fichier comme s'ils étaient
+encore interrogeables ici sans re-vérifier. (Base `gp1302_tests` sur le même serveur = une
+base de test plus ancienne et sans rapport, créée en septembre pour répéter le script de
+fusion — ne pas confondre les deux.)
