@@ -77,8 +77,18 @@ les hypothèses dans les sources primaires (code exécuté, données réelles, c
   dessus.
 - **`sources/` est gitignoré dans ce dépôt** : le code ECF n'est pas versionné ici, chaque app a
   son propre `.git` (voir `sources/CLAUDE.md`).
-- **Règle de commit** : Christophe valide avant tout commit ou push. Les contenus `sources/` ne
-  sont jamais commités par Claude.
+- **Règle de commit** : Christophe valide avant tout commit ou push. Dans `sources/`, Claude
+  committe **sur demande explicite** de Christophe (jamais de sa propre initiative) ; le push
+  reste toujours fait par Christophe. Règle clarifiée le 08/12/2026.
+- **CLAUDE.md : périmètre dépôt vs workspace (clarifié le 14/12/2026)** — tout `CLAUDE.md` situé
+  **dans le dossier d'une app** sous `sources/` (`sources/GPLearn/CLAUDE.md`,
+  `sources/applisWeb/bddTools/CLAUDE.md`, etc.) **fait partie du dépôt GitLab de cette app** :
+  même règle que le code, **jamais de commit direct sur la branche courante** — toujours une
+  petite branche dédiée (plumbing git conseillé, cf. `sources/GPLearn/CLAUDE.md` § Fusion
+  php8.5 pour la méthode, évite le commit lent sur le montage 9p) + MR. À l'inverse,
+  `/workspace/CLAUDE.md` (racine), `sources/CLAUDE.md` (à la racine de `sources/`, hors du
+  dossier de toute app précise) et tout ce qui est hors des dépôts d'app (mémoire comprise) se
+  committent directement dans le dépôt `workspace-ecf` (branche `main`).
 
 ---
 
@@ -101,6 +111,19 @@ les hypothèses dans les sources primaires (code exécuté, données réelles, c
 
 - **Multi-tenant GPLearn** : une base MySQL par agence (`gp****`) + `gpcontrolserveurs` (auth
   centrale — si down, tout est down).
+- **Routage des connexions MySQL** : aucune app ne code en dur un serveur cible — la résolution
+  passe par `gpcontrolserveurs.bases_serveurs` (base logique → serveur physique). Depuis ce
+  conteneur, cette table route systématiquement vers la **recette**, jamais la prod (confirmé
+  par Christophe le 08/12/2026). Christophe y restaure les bases nécessaires au fur et à mesure
+  des besoins de l'analyse en cours (ex. `compilcerca`/`intranet` le 07/12/2026 pour ECT-507).
+  **Piège vécu le 03/12/2026** : une reproduction via le WAMP de Christophe (qui route vers
+  `mysql-fp:3309`, un autre environnement) avait donné des chiffres très différents de ceux
+  obtenus ici sur `compilcerca`/`gp-mysql-rct` (192.168.1.130) — pris à tort pour une anomalie
+  de méthode ("tout doit être revérifié", commentaire Jira ECT-507 du 03/12). Ce n'en est pas
+  une : les deux environnements sont routés différemment par conception. Ne pas réinterpréter un
+  écart entre une requête faite ici et une requête/reproduction faite ailleurs (WAMP, prod) comme
+  un bug avant d'avoir vérifié quel serveur physique répond des deux côtés (`@@hostname`,
+  `@@port`, `@@server_uuid`).
 - **Couplage direct** : la plupart des apps accèdent à MySQL sans API intermédiaire.
 - **ECFCoach sync** (`synchro.php` / `synchro_retours.php`) : protocole offline-first avec IDs
   temporaires négatifs, à maintenir pendant toute la transition ERP (~3-6 mois).
@@ -144,9 +167,9 @@ les hypothèses dans les sources primaires (code exécuté, données réelles, c
 - Jira via MCP Atlassian : `.mcp.json` (portée projet, sans secret) + OAuth
   (`claude mcp login atlassian --no-browser`). `enableAllProjectMcpServers: true` et permissions
   `mcp__atlassian__*` (avec `ask` sur `executeDestructive`) dans `.claude/settings.json`.
-- Les tokens OAuth vivent dans `~/.claude.json` (volatil) : refaire le login après chaque
-  rebuild. Détail des pièges (sprint/Epic, cloudId, accès REST) dans `sources/CLAUDE.md`
-  § Jira & Tempo.
+- Détail des pièges Jira (sprint/Epic, cloudId, accès REST) dans `sources/CLAUDE.md` § Jira &
+  Tempo. Emplacement réel des tokens OAuth et mécanique de refresh : voir plus bas (« Login
+  Claude OAuth », « Flux OAuth in-chat Jira ») — pas `~/.claude.json`.
 - Tempo : env `TEMPO_TOKEN_FILE` / `TEMPO_API_BASE` / `TEMPO_AUTHOR_ACCOUNT_ID` dans
   `settings.json` et chaque variante ; token dans
   `sources/Echanges_claude_code/api key-tempo jira.txt`.
@@ -184,6 +207,52 @@ les hypothèses dans les sources primaires (code exécuté, données réelles, c
   une session neuve** (elle lit le fichier), pas de `/login` ; (2) `/login` seulement si une session
   neuve échoue aussi ; (3) après **tout** `/login`, resynchroniser immédiatement la copie durable
   (`cp /root/.claude/.credentials.json /workspace/.claude/.credentials.json`) — jamais l'inverse.
+- **Flux OAuth in-chat Jira** (`mcp__atlassian__authenticate` / `complete_authentication`,
+  déclenché quand le serveur MCP atlassian refuse la session en cours) : distinct du `claude mcp
+  login` CLI ci-dessus. Fenêtre de validité courte — a échoué 2 fois de suite le 07/12 (« no
+  OAuth flow is in progress ») avant de passer au 3ᵉ essai, y compris une fois où l'utilisateur
+  avait fait l'enchaînement sans délai perceptible ; pas de cause confirmée (peut-être une
+  reconnexion automatique du harness en arrière-plan qui invalide le flux en cours). Pas de
+  contournement connu : prévenir l'utilisateur de faire tout l'enchaînement (ouvrir le lien,
+  valider sur Atlassian, coller le callback) sans pause, et s'attendre à devoir réessayer. Après
+  succès, resynchroniser `/root/.claude/.credentials.json` → copie durable comme pour un `/login`
+  classique.
+- **`/login` Anthropic quasi-quotidien** : le daemon de refresh proactif meurt sans log propre à
+  chaque arrêt du conteneur (Docker Desktop fermé le soir) et ne retrouve pas de token valide au
+  redémarrage à froid. Rupture nette le 03/12 (avant cette date, le daemon survivait même à un
+  week-end de 3 jours) ; cause exacte non identifiable depuis ce conteneur (pas de visibilité
+  côté serveur Anthropic). Fix tenté le 10/12 — `claude setup-token` → `CLAUDE_CODE_OAUTH_TOKEN`
+  dans le bloc `env` de `.claude/settings.local.json` (token dupliqué dans
+  `.secrets-ssh/anthropic-setup-token`) — **n'a pas réglé le problème** : re-`/login` encore
+  nécessaire le 14/12, plusieurs fois dans la même session. À vérifier : est-ce que le bloc `env`
+  de `settings.json` alimente réellement l'auth de la CLI elle-même, ou seulement ses
+  sous-process (Bash) — sinon ce token n'a jamais pu servir pour l'auth principale.
+- **Resynchro après `/login` : vérifier, ne pas supposer** — trouvé le 14/12 : la copie durable
+  n'avait pas été resynchronisée depuis le 10/12 (4 jours, plusieurs `/login` entre-temps), donc
+  chaque redémarrage de conteneur restaurait un token déjà mort. Corrigé le 14/12. En cas de
+  doute, `stat` les deux fichiers plutôt que de supposer que l'étape a eu lieu.
+- **Flux in-chat Atlassian** : « No OAuth flow is in progress » récurrent (07/12, 09/12), pas de
+  correctif connu ; enchaîner lien → validation → callback sans pause, réessayer si échec. Pas
+  d'expiry trackée côté `mcpOAuth` (`expiresAt: null`, vérifié 14/12) — ce n'est donc pas un
+  problème d'expiration. Piste non testée : `claude mcp login atlassian --no-browser` (CLI) au
+  lieu du flow in-chat.
+- **Token longue durée câblé le 14/12** : `/root/.bashrc` (et le `Dockerfile`, pour survivre au
+  rebuild — bloc juste avant `WORKDIR`) exporte `CLAUDE_CODE_OAUTH_TOKEN` depuis
+  `/workspace/.secrets-ssh/anthropic-setup-token` au démarrage du shell, avant tout lancement de
+  `claude`. La valeur ne vit jamais dans l'image, seule la lecture conditionnelle y est backée —
+  donc une rotation du token ne demande pas de rebuild, juste réécrire ce fichier. Retiré en même
+  temps : l'entrée `CLAUDE_CODE_OAUTH_TOKEN` du bloc `env` de `settings.local.json` (n'atteint
+  que les sous-process, pas l'auth de la CLI elle-même — probablement la vraie cause du
+  "login à chaque session"). Le fichier contient encore le token du 10/12, exposé par erreur
+  dans un transcript le 14/12 : **à régénérer par Christophe** (`claude setup-token` dans un
+  bash séparé — `claude.bat <session> bash` — jamais collé dans le chat), puis écraser le même
+  fichier. Testé le 14/12 après remplacement du token par Christophe : **toujours pas pris en
+  compte** — `go-claude.sh` était relancé depuis le bash parent resté ouvert depuis le matin
+  même (confirmé via `/proc` sur tous les process vivants, daemon inclus : aucun n'a la
+  variable), donc `.bashrc` n'avait jamais été resourcé. Sans redémarrer le conteneur :
+  `source ~/.bashrc` dans le terminal avant de relancer `claude`/`go-claude.sh`. Le test qui
+  compte vraiment (survit à un restart complet du conteneur, valide aussi la version bakée dans
+  le `Dockerfile`) reste à faire.
 
 ---
 
@@ -200,7 +269,10 @@ les hypothèses dans les sources primaires (code exécuté, données réelles, c
   même `/workspace` : relire avant d'éditer, ne jamais lancer `git add -A`, `git reset --hard`
   ou `git clean -fd` sur l'arbre, ne pas supprimer un fichier qu'on n'a pas créé.
 - Ne jamais afficher un secret réel dans la conversation (les transcripts sont sur disque) :
-  écrire la valeur directement dans un fichier sans la faire passer par la sortie.
+  écrire la valeur directement dans un fichier sans la faire passer par la sortie. Piège vécu le
+  14/12 : un `grep` sur `.bash_history` et un `Read` de `settings.local.json` ont chacun affiché
+  `CLAUDE_CODE_OAUTH_TOKEN` en clair dans le transcript — passer par `jq`/`python3` pour
+  n'extraire que les clés/métadonnées avant d'inspecter un fichier qui peut contenir un secret.
 
 ---
 
