@@ -77,9 +77,15 @@ les hypothèses dans les sources primaires (code exécuté, données réelles, c
   dessus.
 - **`sources/` est gitignoré dans ce dépôt** : le code ECF n'est pas versionné ici, chaque app a
   son propre `.git` (voir `sources/CLAUDE.md`).
-- **Règle de commit** : Christophe valide avant tout commit ou push. Dans `sources/`, Claude
-  committe **sur demande explicite** de Christophe (jamais de sa propre initiative) ; le push
-  reste toujours fait par Christophe. Règle clarifiée le 08/12/2026.
+- **Règle de commit** : Christophe valide avant tout commit ou push. Dans `sources/` (dépôts
+  GitLab `code.fabrick.io`, pro), Claude committe **sur demande explicite** de Christophe (jamais
+  de sa propre initiative) ; le push reste **toujours fait par Christophe**. Règle clarifiée le
+  08/12/2026. **Précisé le 15/12/2026** : ceci ne s'applique qu'aux dépôts `sources/` (pro,
+  code.fabrick.io) — `workspace-ecf` (GitHub, perso, pas un dépôt d'entreprise) est géré
+  **intégralement par Claude, push compris**, une fois le commit demandé/validé par Christophe.
+  Distinction de Christophe : « le repo workspace-ecf n'appartient pas aux repos code.fabrick,
+  donc c'est toi qui gères ce repo jusqu'au push. Les repos de sources pro sont chez code.fabrick,
+  et ça, c'est moi qui push. »
 - **CLAUDE.md : périmètre dépôt vs workspace (clarifié le 14/12/2026)** — tout `CLAUDE.md` situé
   **dans le dossier d'une app** sous `sources/` (`sources/GPLearn/CLAUDE.md`,
   `sources/applisWeb/bddTools/CLAUDE.md`, etc.) **fait partie du dépôt GitLab de cette app** :
@@ -207,6 +213,13 @@ les hypothèses dans les sources primaires (code exécuté, données réelles, c
   une session neuve** (elle lit le fichier), pas de `/login` ; (2) `/login` seulement si une session
   neuve échoue aussi ; (3) après **tout** `/login`, resynchroniser immédiatement la copie durable
   (`cp /root/.claude/.credentials.json /workspace/.claude/.credentials.json`) — jamais l'inverse.
+  Reconfirmé le 14/12 en pleine tâche, creusé plus loin : `/proc/uptime` montrait 22h30 sans
+  interruption ce jour-là, donc pas un redémarrage de conteneur. Cause réelle : 5 process
+  `claude` en parallèle dans ce même conteneur (panes tmux/ttyd, tous via `go-claude.sh`), sous le
+  même compte Anthropic — chaque réauth de l'un invalide le jeton mémoire des autres. Explique
+  sans doute pourquoi les collègues (session unique ?) n'ont pas le problème — à confirmer. Ne pas
+  boucler `/login` côté perdant : vérifier l'état du jeton (métadonnées seulement, jamais le token
+  en clair) avant de réessayer, et privilégier la session qui a déjà un jeton valide.
 - **Flux OAuth in-chat Jira** (`mcp__atlassian__authenticate` / `complete_authentication`,
   déclenché quand le serveur MCP atlassian refuse la session en cours) : distinct du `claude mcp
   login` CLI ci-dessus. Fenêtre de validité courte — a échoué 2 fois de suite le 07/12 (« no
@@ -247,12 +260,13 @@ les hypothèses dans les sources primaires (code exécuté, données réelles, c
   dans un transcript le 14/12 : **à régénérer par Christophe** (`claude setup-token` dans un
   bash séparé — `claude.bat <session> bash` — jamais collé dans le chat), puis écraser le même
   fichier. Testé le 14/12 après remplacement du token par Christophe : **toujours pas pris en
-  compte** — `go-claude.sh` était relancé depuis le bash parent resté ouvert depuis le matin
-  même (confirmé via `/proc` sur tous les process vivants, daemon inclus : aucun n'a la
-  variable), donc `.bashrc` n'avait jamais été resourcé. Sans redémarrer le conteneur :
-  `source ~/.bashrc` dans le terminal avant de relancer `claude`/`go-claude.sh`. Le test qui
-  compte vraiment (survit à un restart complet du conteneur, valide aussi la version bakée dans
-  le `Dockerfile`) reste à faire.
+  compte** — cause réelle trouvée le soir même, pas juste un parent shell périmé : `go-claude.sh`
+  tourne en `bash go-claude.sh` (script non-interactif), qui ne source **jamais** `.bashrc`, même
+  des heures après l'édition (vérifié via `/proc` sur une session démarrée à 17h55, après
+  l'édition de 09h36 — variable absente). `.bashrc`/`Dockerfile` ne peuvent donc jamais atteindre
+  une session lancée par ce chemin. Fix : le même export vit maintenant directement dans
+  `go-claude.sh`, le vrai point d'entrée de toutes les sessions. Reste à vérifier : un restart
+  complet du conteneur.
 
 ---
 

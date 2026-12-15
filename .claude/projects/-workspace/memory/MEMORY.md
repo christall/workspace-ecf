@@ -42,9 +42,9 @@
 - [Workspace partagé : 3 outils, 3 Docker](reference_workspace_partage_3_outils.md) — Claude Code + Codex + OpenCode écrivent le même /workspace, même .git, même banc mémoire → relire avant éditer, jamais reset/clean/add -A, ne pas supprimer le travail d'un autre
 
 <!-- Mémoires présentes sur disque mais jamais indexées (pointeurs ajoutés le 26/10/2026) -->
-- [Bug CA Intranet IFP octobre 2026](project_bug_ca_intranet_ifp_oct2026.md) — 10/12 : archivage JSON déployé jusqu'en production/php8.5_production (vérifié) ; cause racine Nevea toujours ouverte (Cholet à 0€) ; ECT-507
+- [Bug CA Intranet IFP octobre 2026](project_bug_ca_intranet_ifp_oct2026.md) — ECT-507 Terminé(e) 15/12, email envoyé à Thomas/Éléonore ; suite = réponse de Nevea
 - [Profil utilisateur](user_profil.md) — développeur GPLearn (PHP/MySQL) chez ECF-CERCA, travaille en français, préfère sauvegarder en local plutôt que via git
-- [Pas de demande de confirmation systématique](feedback_confirmations.md) — procéder directement ; sauf destructeur irréversible ET git commit/push (ajouté 10/11, demander avant, tout dépôt)
+- [Pas de demande de confirmation systématique](feedback_confirmations.md) — procéder directement ; commit/push sources/* toujours validés par Christophe, mais workspace-ecf = Claude gère jusqu'au push (précisé 15/12)
 - [CLAUDE.md n'est pas une source factuelle](feedback_claudemd_not_a_factual_source.md) — un chiffre publié se source sur primaire (daté) ou se neutralise ; notes internes ≠ preuve
 - [Connexion MySQL GPLearn](references/mysql_connection.md) — recette 192.168.1.130, user proc_stock (claude_agent mort le 19/11/2026)
 - [Base vierge gp3301 (Bordeaux)](project_gp3301_base_vierge.md) — ECT-534 : bug charset routines ; bddData.php corrigé+déployé 14/12, mais cause prod plus profonde = collation par défaut de la base gp3301 (utf8mb4 vs latin1 recette), ALTER DATABASE proposé non exécuté
