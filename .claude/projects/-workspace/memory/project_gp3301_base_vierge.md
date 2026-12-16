@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: 03461894-b3b0-4e0a-ad81-5c52cdf22e7a
-  modified: 2026-12-14T15:33:34.789Z
+  modified: 2026-12-15T09:44:54.201Z
 ---
 
 **État courant (26/11/2026)** : gp3301 a été supprimée puis recréée depuis **gp3701** (copie
@@ -123,3 +123,21 @@ reviennent en `latin1` ; revérifier ensuite (recompte `information_schema.ROUTI
 l'exécute** — Linux/CI et le WAMP de Christophe n'ont pas le même défaut (`utf8mb4` vs
 `cp850`), donc ce bug peut resurgir sous une forme différente à chaque environnement tant que
 le charset n'est pas pinné explicitement — maintenant fait.
+
+**Taille réelle et piège mysqldump (15/12/2026)** : gp3301 pèse **4,29 Go** (`data_length+
+index_length`), pas 305 Mo — ce chiffre d'une mémoire précédente ([[project_logeplan_import_gp3301]])
+était soit déjà obsolète, soit relatif à un état antérieur au rejeu complet de l'import. Un
+`mysqldump` de la base entière (même avec `--single-transaction --quick --max_allowed_packet=512M`)
+**échoue systématiquement** : 2 tentatives indépendantes se sont arrêtées au **même octet près**
+(121 027 224 bytes), juste après le trigger `docx_modele_agence_bi`, avec exit code mysqldump
+réel **2** (le code de sortie rapporté par la notification de tâche de fond ne reflète que la
+dernière commande du pipeline, ex. `ls`, **pas** mysqldump lui-même — toujours vérifier `$?`
+immédiatement après la commande mysqldump, pas après) et un stderr **vide** (aucun message
+d'erreur exploitable). Pas de `dmesg` (`--cap-drop ALL` bloque la lecture du buffer noyau) ni de
+`free` dans ce conteneur pour confirmer, mais la reproductibilité parfaite au même octet pointe
+vers une limite déterministe (probablement mémoire, conteneur plafonné à 2 Go, cf. racine
+`CLAUDE.md`) plutôt qu'un aléa réseau. **Contournement qui fonctionne** : scoper le dump aux
+tables réellement nécessaires (`mysqldump ... gp3301 table1 table2 ...` au lieu de `gp3301` seul)
+— un dump de 15 tables ciblées (238 Mo) a réussi du premier coup avec les mêmes options. Pour une
+sauvegarde de sécurité avant une opération ponctuelle, préférer cette approche scopée plutôt que
+le dump complet tant que la cause n'est pas creusée plus loin.

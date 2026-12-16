@@ -44,6 +44,7 @@
 
 <!-- Mémoires présentes sur disque mais jamais indexées (pointeurs ajoutés le 26/10/2026) -->
 - [Bug CA Intranet IFP octobre 2026](project_bug_ca_intranet_ifp_oct2026.md) — ECT-507 Terminé(e) 15/12, email envoyé à Thomas/Éléonore ; suite = réponse de Nevea
+- [ECT-546 bddTools : un log par exécution](project_ect546_bddtools_logs.md) — implémenté 16/12 (troncature + case Conserver le log + log_read), committé sur ECT-546-recette / ECT-546-recette-131 (applisWeb), push/MR Christophe ; charset ECT-534 exclu des commits
 - [Profil utilisateur](user_profil.md) — développeur GPLearn (PHP/MySQL) chez ECF-CERCA, travaille en français, préfère sauvegarder en local plutôt que via git
 - [Pas de demande de confirmation systématique](feedback_confirmations.md) — procéder directement ; commit/push sources/* toujours validés par Christophe, mais workspace-ecf = Claude gère jusqu'au push (précisé 15/12)
 - [CLAUDE.md n'est pas une source factuelle](feedback_claudemd_not_a_factual_source.md) — un chiffre publié se source sur primaire (daté) ou se neutralise ; notes internes ≠ preuve
