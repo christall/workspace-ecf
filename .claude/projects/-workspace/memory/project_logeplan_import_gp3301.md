@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: 87576063-51c5-4d02-8071-ab3ca7130a96
-  modified: 2026-12-08T10:41:00.668Z
+  modified: 2026-12-16T10:56:56.637Z
 ---
 
 # Chantier import LogePlan → gp3301
@@ -89,6 +89,109 @@ définie, on utilisera celle revue par Guillaume pour un autre run »). Export C
 - `/workspace/Logeplan_CSV/MCD-LOGEPLAN.md`, `PLAN-IMPORT-GPLEARN.md` (plan 12 étapes),
   `import/correspondances_logeplan_gplearn.xlsx` (8 feuilles, **toujours à soumettre à
   Guillaume** — ce run utilise la version non validée).
+  **15/12/2026** : `import/correspondances_logeplan_gplearn_v2_20261215.xlsx` créé à côté (original
+  intact) — même 8 feuilles, + 4 colonnes sur 02-Produits (code/libellé CERCA proposé, confiance,
+  justification) pour les 49 lignes `CRÉER` (43 codes distincts) qui n'avaient qu'un nouveau code
+  sans correspondance proposée. Détail des propositions : famille IFP (12 codes, facturation interne,
+  aucune correspondance réseau) et famille MOD1-6/TMOD/fractionnés (11 codes, programme pédagogique
+  propre à ce centre) → `aucun` en bloc plutôt que du cas par cas ; `EVAB` → `EI` en confiance
+  `fort` (incohérence probable du 1er passage : toutes les autres variantes d'évaluation initiale
+  réutilisent déjà EI) ; `ENVE` → `EP` confirmé fort ; le reste en confiance `moyen`/`faible` avec
+  justification. Toujours **non validé par Guillaume**, ne pas appliquer en base avant son retour.
+
+  **EVAB/ENVE corrigés à la source le 15/12** (les 2 seuls en confiance `fort`) directement dans
+  `correspondances_logeplan_gplearn.xlsx` (décision RÉUTILISER, code EI/EP) — c'est ce fichier
+  original que `step01_referentiels.py` relit réellement (`xlsx.read_sheet`), pas `xref_produits`
+  (peuplée en miroir mais jamais relue par aucune étape, confirmé par grep). Original sauvegardé
+  avant édition : `correspondances_logeplan_gplearn_avant_correction_20261215.xlsx`. v2 resynchro.
+  **Correction SQL de l'état déjà importé** : `outils/05_correction_produits_evab_enve.sql`,
+  préparée et testée sur recette dans une transaction jamais commitée (ROLLBACK auto à la
+  déconnexion, revérifié après coup : rien n'a persisté). Portée trouvée par grep exhaustif des
+  colonnes `produit*` de gp3301 : 6 tables réelles sur 22 candidates (ldevis, lfacture, plg_arg,
+  cloturefac, clotureprd, hprod), 3 avec fusion par somme nécessaire (collisions réelles :
+  clotureprd/cloturefac 148 tiers, hprod 4 regroupements — les 3 autres n'ont pas de collision).
+  **Piège découvert en testant** : `lfacture` a un trigger de clôture (`Tlfacture_bu`) qui bloque
+  tout UPDATE si `dossier.cloture_facturation` (2026-10-31 au 15/12) est postérieure ou égale à la
+  date de la facture — `options.autoriser_facturation_avant_date_jour='on'` seul ne suffit PAS
+  (testé, erreur persiste) : il faut aussi reculer temporairement `cloture_facturation` avant la
+  plus ancienne facture concernée (2000-01-01 dans le script), exécuter, puis restaurer les 2
+  valeurs d'origine (sauvegardées en variables de session, pas en dur — `cloture_facturation`
+  avance avec le temps). C'est un bascule **base entière**, pas ligne à ligne : fenêtre à garder
+  courte, encore plus sensible si exécuté sur un système avec activité concurrente réelle.
+  **Exécuté et commité sur recette le 15/12/2026** (Christophe : « je jouerai la prod sur bddTools
+  une fois ok en recette ») — vérifié après coup : flag et cloture_facturation bien restaurés
+  (off/2026-10-31), lfacture toujours à 991 483 lignes (EI 32811, EP 39795 après fusion), produits
+  EVAB/ENVE supprimés.
+  **Mécanisme retenu pour `Tlfacture_bu`, validé par Christophe** : bascule
+  `options.autoriser_facturation_avant_date_jour` + `dossier.cloture_facturation` (restaurés dans
+  la même transaction avant le COMMIT) — PAS la convention `DROP TRIGGER`/`CREATE TRIGGER` du
+  dépôt scripts-sql (`OperationsPonctuelles/Triggers_facturation.sql`, fusion gp4101/4102), que
+  j'avais appliquée par erreur après avoir découvert ce pattern. **Leçon** : Christophe a dû
+  corriger (« si tu avais une solution meilleure que le drop ça m'allait, c'est juste quel commit
+  dans quel repo ») — sa question « tout dans scripts-sql ? » portait sur l'**emplacement du
+  commit**, pas sur la méthode SQL ; j'avais réaligné les 2 en même temps sans qu'il le demande.
+  Vérifier ce qui est réellement demandé avant de réaligner sur une convention découverte en cours
+  de route, surtout sur une question courte.
+  **Emplacement final (après nettoyage demandé par Christophe, « fais le ménage »)** : les 2
+  scripts SQL vivent dans le dépôt **scripts-sql** (séparé, `git@code.fabrick.io:kapela/ecf-cerca/
+  scripts-sql.git`), `GPLearn/OperationsPonctuelles/gp3301_recodification_agences.sql` +
+  `gp3301_correction_produits_evab_enve.sql`, branche `ECT-498-correction-produits-agences-gp3301`
+  (1 commit propre `dbc97e7`). Le classeur Excel + v2 restent sur **workspace-ecf**, branche
+  `ECT-498-corrections-agences-produits` (1 commit propre `63cad7f`). Les 2 branches recréées de
+  zéro une fois (1er jet trop touffu : plusieurs commits, fichier `restaurer_trigger` devenu
+  inutile) — aucune des 2 n'avait été poussée avant la réécriture. Push à la charge de Christophe
+  sur les 2 dépôts (pas d'accès SSH GitLab depuis ce conteneur pour vérifier l'état distant de
+  scripts-sql).
+  ✅ **Exécuté sur recette le 16/12/2026** : 9 agences → 1 (3301 EYSINES). 2 trouvailles en
+  testant (absentes de l'analyse du 15/12) : `factures` a aussi un trigger de clôture
+  (`Tfactures_bu`, même famille que `Tlfacture_bu`, même bascule flag+date) ; la date de
+  contournement doit être antérieure à 1997-03-31 (facture la plus ancienne), portée à
+  1901-01-01 sur demande de Christophe (pas 1900). Commit `cb56f0f` sur la branche scripts-sql.
+
+  **Référentiel réel confirmé le 16/12** : `gp_services_cerca.produits` (70 lignes) est LE
+  catalogue central partagé — gp3701/gp1702 n'en sont que des copies locales déployées par un
+  script réseau (`MaJ_Structures`, `V_601`/`V_602`/`V_604`), sujettes à dérive. 2 codes présents
+  dans `gp_services_cerca` mais absents de gp3701/gp3301 : `PM` (Pack Métiers), `Verf` (Vérifes
+  intérieures extérieures) — pas de correspondance évidente trouvée avec les orphelins restants,
+  mais à garder en tête si Guillaume en recroise un.
+  **Convention établie pour ce type d'opération, découverte après coup** : fonctions natives
+  `FRecodeProduit`/`FRecode1ProduitL` (déjà utilisées gp1702/gp4102/gp1301/gp1302/gp1306/gp6202,
+  doc complète `scripts-sql/GPLearn/CLAUDE.md` § "Recodification produits gp1301/gp1302/gp1306/
+  gp6202") — `UPDATE IGNORE` en cas de collision (ligne orpheline laissée inerte puis purgée,
+  perte de l'ancienne ligne acceptée), pas une fusion par somme comme ce que j'ai fait ici.
+  Vérifié après coup sur gp3301 : aucune donnée réelle perdue par mon approche maison (les
+  tables couvertes par `FRecodeProduit` et absentes de ma propre recherche - tarifs, lmodele,
+  produit_appli, produits_resa, produits_pedago, mopl_plg_arg, file_attente_export - sont toutes
+  à 0 ligne pour les codes concernés dans gp3301). Cf. [[feedback_check_precedent_before_building]].
+  **Christophe (16/12) : travail "sans filet" explicitement autorisé sur ces données** — le
+  LogePlan sera réimporté de toute façon (données source qui bougent), donc la recodification
+  produits d'aujourd'hui est sur une grille provisoire, pas de souci de réversibilité parfaite.
+  **Run final planifié** : conserver le backoffice de la gp3301 actuelle, ne réimporter que les
+  opérations (planning/factures/encaissements/examens/remises en banque) — les corrections de
+  backoffice d'aujourd'hui (agences, produits) sont donc durables, pas jetables.
+  ✅ **Exécuté sur la prod "de tests" (mysql-learn.ecf-cerca.fr) le 16/12/2026**, les 4 scripts
+  passés un par un via bddTools : EVAB/ENVE→EI/EP, FRBQ/FRRE/LMAX→DIV/EP, 9 codes moyens/faibles,
+  et fusion agences → 1 seule (3301 EYSINES). Prod = recette désormais (1 agence, 99 produits,
+  lfacture.agence/famille vides). **Piège prod rencontré** : 4 scripts lancés en rafale (10:22-
+  10:24) → 3 lock wait timeout en cascade — cause probable : chaque script fait le bascule
+  `UPDATE options`/`UPDATE dossier` sur les MÊMES lignes dans sa transaction ; le 1er (mort
+  côté réseau "Failed to fetch", transaction peut-être restée ouverte côté serveur) a tenu ces
+  verrous. Résolu en tuant une vieille transaction orpheline (innodb_trx thread 5061352, sans
+  verrou de ligne — data_locks vide) puis en rejouant SÉQUENTIELLEMENT. Leçon : ces scripts
+  doivent toujours être rejoués un par un, jamais en parallèle.
+  ⚠️ **À surveiller** : l'agence 3301 s'appelle EYSINES mais porte encore l'adresse de Carbon
+  Blanc (PARC LA FONTAINE, 33560 CARBON BLANC) au lieu de DOMAINE DU PINSAN, 33320 EYSINES —
+  signalé à Christophe le 16/12, réponse « tout bon » ; ensuite signalé aussi par email à
+  Guillaume/Babette (supervision) — ne pas re-signaler sans besoin.
+  **Clôture administrative du 16/12/2026** : commentaire Jira ECT-498 (id 79373, résumé recodage
+  + attente supervision) ; email de Christophe à Guillaume/Babette avec le v2 joint ; Tempo :
+  16/12 = 4h (08:00) sur ECT-498, 15/12 déjà rempli à 9h par Christophe (dont 3h ECT-498) — une
+  double imputation de ma part le 15/12 a été détectée par l'agrégation de vérification et
+  supprimée aussitôt (14272/14273) ; ticket **ECT-546** créé (Evolution, epic INTRANET ECT-21,
+  sprint actif 5929, assigné Christophe) : bddTools « Exécuter scripts cochés » — un log par
+  exécution + historique repliable + case « Conserver le log » décochée par défaut (décidée avec
+  Christophe, spéc dans la description). Détail de l'incident MCP (déconnexion, échecs CLI,
+  re-auth /mcp) : CLAUDE.md racine § Jira & Tempo.
 - **`/workspace/Logeplan_CSV/import/`** : programme Python réel (`lib/` : config.py/db.py/
   staging.py/xlsx.py ; `steps/step01..step12_*.py` + `_resume_step08_pass3.py`) — tracké par
   le dépôt workspace-ecf (committé nulle part encore, Christophe valide avant commit).

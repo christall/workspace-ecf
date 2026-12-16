@@ -39,6 +39,7 @@
 - [Chantier PHP8 GPLearn](project_gplearn_php8_chantier.md) — reprise : `sources/GPLearn/REPRISE-20261030.md` ; branche poussée sur origin, Drive en cours de migration, FICHES_RENS_DIR toujours en attente
 - [Recensement PHP8.5 généralisé](project_php85_recensement_general.md) — reprise : `sources/RECENSEMENT-PHP8.5.md` ; 7 apps, ecfcerca_ecom hors périmètre, PlanniFProWeb/ecfcoach_back incomplets
 - [Carte des dossiers ECF](reference_carte_dossiers_workspace.md) — périmètre ECF seul depuis la scission du 26/11 ; rôle des dossiers, règles sources/ (jamais commité ici) et frontière avec l'autre workspace perso
+- [Chercher l'existant avant de construire](feedback_check_precedent_before_building.md) — GPLearn a des patterns déjà rodés (FRecodeProduit, scripts-sql/GPLearn/CLAUDE.md) ; chercher avant d'écrire du SQL bespoke
 - [Workspace partagé : 3 outils, 3 Docker](reference_workspace_partage_3_outils.md) — Claude Code + Codex + OpenCode écrivent le même /workspace, même .git, même banc mémoire → relire avant éditer, jamais reset/clean/add -A, ne pas supprimer le travail d'un autre
 
 <!-- Mémoires présentes sur disque mais jamais indexées (pointeurs ajoutés le 26/10/2026) -->

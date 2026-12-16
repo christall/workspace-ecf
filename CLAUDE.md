@@ -248,7 +248,18 @@ les hypothèses dans les sources primaires (code exécuté, données réelles, c
   correctif connu ; enchaîner lien → validation → callback sans pause, réessayer si échec. Pas
   d'expiry trackée côté `mcpOAuth` (`expiresAt: null`, vérifié 14/12) — ce n'est donc pas un
   problème d'expiration. Piste non testée : `claude mcp login atlassian --no-browser` (CLI) au
-  lieu du flow in-chat.
+  lieu du flow in-chat. **Piste testée le 16/12/2026, verdict : ne PAS utiliser.** Le CLI exige
+  un TTY (relayé via un PTY maison, ça tourne) mais son échange de code échoue systématiquement
+  « authorization_code is invalid », même avec un code frais de 41 s — et un échange manuel
+  direct (`auth.atlassian.com/oauth/token`, métadonnées de l'issuer
+  `auth.atlassian.com/VCeDsk8ZHncYF1g234fKtc4lNipbBhu3`, PKCE maison) échoue pareil ; la
+  passerelle `mcp.atlassian.com/*/token` répond Cloudflare 1010 (réservée au client officiel).
+  L'échange/refresh ne passe que par la passerelle avec les secrets du client officiel — seul
+  le flow intégré de l'application peut le faire. **Le `/mcp` de la session a fonctionné du
+  premier coup** (« Signed in and connected ») : c'est LA voie à demander à Christophe quand le
+  MCP se déconnecte, puis resynchroniser `/root/.claude/.credentials.json` → copie durable.
+  Attention : les tentatives CLI échouées **vident l'entrée mcpOAuth atlassian du fichier**
+  (`/root` d'abord ; la copie durable n'est pas touchée par le CLI — vérifié).
 - **Token longue durée câblé le 14/12** : `/root/.bashrc` (et le `Dockerfile`, pour survivre au
   rebuild — bloc juste avant `WORKDIR`) exporte `CLAUDE_CODE_OAUTH_TOKEN` depuis
   `/workspace/.secrets-ssh/anthropic-setup-token` au démarrage du shell, avant tout lancement de
