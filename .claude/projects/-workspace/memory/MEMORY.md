@@ -1,5 +1,7 @@
 > ⚠ Les entrées dont le fichier n'existe pas sont des mémoires perdues avec le home du conteneur (cf. [Emplacement durable des mémoires](reference_memoire_emplacement_durable.md)) : l'accroche d'une ligne est tout ce qui reste — ne pas supprimer, réécrire si le sujet redevient actuel.
 
+- [ECT-540 gp3101 facturation](project_ect540_gp3101_facturation_bugs.md) — 17/12 : 2 bugs corrigés en source (clôture mode C, facture 0€), 1 fausse piste écartée (qté collective), solde dû résolu par ReDoCloture ; reste commit+MR+déploiement
+- [ECT-547/548 suppression agence](project_ect547_ect548_suppression_agence.md) — 17/12 : affirmations du mail vérifiées (code+BDD), reco = supprimer offres / conserver+dépublier stages ; réponse de Christophe à Alexis en attente
 - [ECF Rond-Point : prix LCP3/LCC](project_ecf_rondpoint_lcp3_lcc.md) — 09-10/12 : mécanisme produit_facturation confirmé en code (sources/GPLearn/CLAUDE.md), Eve avait déjà trouvé le bon champ ; réponse à Christophe en attente
 - [Aiguillage recette/recette-131](project_recette_recette131_aiguillage.md) — 14/12 : confirmé INVERSÉ sur GPLearn+applisWeb (recette-131=php8.5 réel, recette=php7.4 figé) ; côté prod, production/php8.5_production ont divergé, piste ouverte
 - [Scission des workspaces (26/11/2026)](project_workspace_split_20261126.md) — ici = ECF uniquement ; dépôt workspace-ecf poussé (main, d580633, 218 fichiers) ; restes = rebuild image (curl) et rotation clé DeepSeek
@@ -44,12 +46,13 @@
 
 <!-- Mémoires présentes sur disque mais jamais indexées (pointeurs ajoutés le 26/10/2026) -->
 - [Bug CA Intranet IFP octobre 2026](project_bug_ca_intranet_ifp_oct2026.md) — ECT-507 Terminé(e) 15/12, email envoyé à Thomas/Éléonore ; suite = réponse de Nevea
-- [ECT-546 bddTools : un log par exécution](project_ect546_bddtools_logs.md) — implémenté 16/12 (troncature + case Conserver le log + log_read), committé sur ECT-546-recette / ECT-546-recette-131 (applisWeb), push/MR Christophe ; charset ECT-534 exclu des commits
+- [ECT-546 bddTools : un log par exécution](project_ect546_bddtools_logs.md) — implémenté 16/12, mergé sur recette + recette-131 (applisWeb) le 16/12 17h ; reste = vérif fonctionnelle en recette + reload OPcache avant prod
+- [bddTools fatal ldap_sort PHP 8.5](project_bddtools_ldap_sort_php85.md) — corrigé 17/12, branche bddTools-ldap-sort-php85 (commit 7becd4d, parent recette-131) ; push/MR Christophe, puis report php8.5_production
 - [Profil utilisateur](user_profil.md) — développeur GPLearn (PHP/MySQL) chez ECF-CERCA, travaille en français, préfère sauvegarder en local plutôt que via git
 - [Pas de demande de confirmation systématique](feedback_confirmations.md) — procéder directement ; commit/push sources/* toujours validés par Christophe, mais workspace-ecf = Claude gère jusqu'au push (précisé 15/12)
 - [CLAUDE.md n'est pas une source factuelle](feedback_claudemd_not_a_factual_source.md) — un chiffre publié se source sur primaire (daté) ou se neutralise ; notes internes ≠ preuve
 - [Connexion MySQL GPLearn](references/mysql_connection.md) — recette 192.168.1.130, user proc_stock (claude_agent mort le 19/11/2026)
-- [Base vierge gp3301 (Bordeaux)](project_gp3301_base_vierge.md) — ECT-534 : bug charset routines ; bddData.php corrigé+déployé 14/12, mais cause prod plus profonde = collation par défaut de la base gp3301 (utf8mb4 vs latin1 recette), ALTER DATABASE proposé non exécuté
+- [Base vierge gp3301 (Bordeaux)](project_gp3301_base_vierge.md) — ECT-534 CLOS 15/12 : bddData.php (charset client) + ALTER DATABASE (collation) sur mysql-learn prod, bug fiche élève confirmé disparu
 - [Base vierge gp2804](project_gp2804_base_vierge.md) — RECRÉÉE 26/11/2026 directement depuis gp3701 (plus par copie de gp3301) ; même script paramétré ; nom d'agence par défaut à ajuster
 - [Audit auth AD GPLearn 23/11](project_gplearn_audit_auth_ad_2311.md) — ldap_bind vide corrigé (EtatEcartsTTCSage.php, non commité) ; guillaume.magne a GP_Support/ACF dans 18 bases ; faille sérieuse trouvée : dts_gu sans contrôle de droit serveur (non corrigée)
 - [MCD GPLearn](references/mcd_gplearn.md) — MCD complet : architecture multi-bases, entités, relations, points clés de conception
@@ -63,7 +66,7 @@
 - [ECT-359 agence inscription gpfp](project_ect359_agence_inscription.md) — CLOS 11/12 : déployé + les 2 rattrapages exécutés intégralement sur prod (tout l'historique Névéa) ; ticket Terminé
 - [API Tempo (feuille de temps)](reference_tempo_api.md) — token dans sources/Echanges_claude_code/, api.eu.tempo.io/4, piège issueId numérique, conventions am/pm + report des jours de congé
 - [Tempo jour même = pas de Lucca](feedback_tempo_same_day_no_lucca.md) — demande pour le jour même ⇒ il travaille ce jour-là, remplir direct sans vérifier les absences
-- [Lien Sage cassé par PHP 7.4→8.5](project_lien_sage_php85.md) — ECT-490 (prod) OK au 30/11 ; jumeau recette **ECT-500** (betarct) créé 30/11, consignes = même script sqlsrv 8.5 ; exécution à la charge de Christophe
+- [Lien Sage cassé par PHP 7.4→8.5](project_lien_sage_php85.md) — ECT-490 + ECT-500 CLOS 17/12 : Sage Paie et Sage Compta confirmés OK recette et prod
 - [CORS planningsCompiles](project_cors_plannifproweb.md) — ECT-447 corrigé 30/11 ; incident 01/12 contaminant `recette` (php8.5), corrigé le même jour, MR !127 ouverte, commenté sur ECT-447 ; dette doc annexe trackée sur ECT-506
 - [Toujours MR, jamais push direct](feedback_toujours_mr_jamais_push_direct.md) — sources/* GitLab : même un fast-forward propre vers recette/production doit passer par une MR, pas un push direct — corrigé 01/12
 - [Portage pdo_4d PHP 8.5](project_pdo4d_php85.md) — pas d'API REST 4D → driver natif obligatoire ; branche **ECT-494** (applisWeb), commit 80a40e8 (remplace le fork 2016 déjà tracké sur recette) ; push + MR + build à la charge de Christophe ; à tester : accents (conversions mb neutralisées)

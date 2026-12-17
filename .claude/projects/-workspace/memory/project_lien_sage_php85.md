@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: a0c0b0e8-ecba-485c-b20c-a3f3f6b60599
-  modified: 2026-11-30T14:58:19.648Z
+  modified: 2026-12-17T09:21:51.899Z
 ---
 
 Le 25/11/2026, Christophe a signalé : le lien Sage (PlanniFProWeb + Remunerations/applisWeb)
@@ -39,3 +39,8 @@ Epic ECT-476, sprint 5449 posé dès la création (`additional_fields` avec l'**
 `customfield_10115: 5449` passe, contrairement au nom « Sprint » — consigné dans
 `sources/CLAUDE.md`). Description = mêmes consignes adaptées à betarct + point env bêta
 (`_ENV_COMMUN`/`_ENV_SPECIF` peut-être absents sur betarct, lien avec ECT-489).
+
+**17/12/2026 : ECT-490 et ECT-500 clos « Terminé(e) »** — Christophe a confirmé que les
+connexions Sage (Sage Paie et Sage Compta) sont OK en recette et en prod ; commentaire
+ajouté sur chaque ticket avant la transition (ids 79438/79439). Plus rien à faire sur le lien
+Sage php8.5.

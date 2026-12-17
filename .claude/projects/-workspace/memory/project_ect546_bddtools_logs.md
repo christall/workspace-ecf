@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: b2f91e84-a86d-48cb-88eb-40ca6e25e9e3
-  modified: 2026-12-16T17:38:49.408Z
+  modified: 2026-12-17T07:51:47.781Z
 ---
 
 # ECT-546 — bddTools : un log par exécution + case « Conserver le log »
@@ -50,3 +50,8 @@ gp3301).
 **How to apply** : ne pas retoucher au mécanisme sans relire `bddTools/CLAUDE.md` (le log de
 `recuperer_en_recette`, `bdd_recette_<base>.log`, reste en accumulation — hors périmètre ECT-546).
 Cf. [[project_logeplan_import_gp3301]] (contexte gp3301), [[feedback_check_precedent_before_building]].
+
+**16/12 17h : mergé sur `recette` et `recette-131`** (MR 128/129, applisWeb) — plus seulement
+commité sur les branches ECT-546-*. Statut Jira encore "To Do (Dev)" (pas transitionné). Reste
+pour la suite : vérification fonctionnelle en recette (UI bddTools, case Conserver le log +
+archives) + confirmer le reload OPcache sur gp-app avant un passage prod.

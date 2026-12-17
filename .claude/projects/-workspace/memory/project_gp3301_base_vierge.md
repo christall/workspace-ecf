@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: 03461894-b3b0-4e0a-ad81-5c52cdf22e7a
-  modified: 2026-12-15T09:44:54.201Z
+  modified: 2026-12-17T07:51:26.548Z
 ---
 
 **État courant (26/11/2026)** : gp3301 a été supprimée puis recréée depuis **gp3701** (copie
@@ -141,3 +141,9 @@ tables réellement nécessaires (`mysqldump ... gp3301 table1 table2 ...` au lie
 — un dump de 15 tables ciblées (238 Mo) a réussi du premier coup avec les mêmes options. Pour une
 sauvegarde de sécurité avant une opération ponctuelle, préférer cette approche scopée plutôt que
 le dump complet tant que la cause n'est pas creusée plus loin.
+
+**ECT-534 clos le 15/12/2026** : `ALTER DATABASE gp3301 CHARACTER SET latin1 COLLATE
+latin1_swedish_ci` exécuté sur `mysql-learn` (prod) par Christophe, `GPLearn-01.sql` rejoué,
+bug confirmé disparu en conditions réelles. Le paragraphe ci-dessus disant « pas encore exécuté »
+est désormais obsolète — gardé pour l'historique de la cause racine (charset client + collation
+base, les deux nécessaires).
