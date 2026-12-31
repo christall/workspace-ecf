@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: current
-  modified: 2026-12-31T15:41:14.210Z
+  modified: 2026-12-31T15:45:18.250Z
 ---
 
 Ticket **ECT-588** (Bug, High, epic ECT-21 INTRANET, sprint 5929, assigné Christophe), créé
@@ -46,7 +46,10 @@ plus courte, d'`ECT-447-php85` : un remplacement brut aurait reperdu de la doc c
 l'incident ECT-447 déjà documenté). Commandes push données à Christophe ; confirmé par lui
 « en recette, testé, et en prod ». Ticket transitionné **Terminé(e)** (commentaire de résolution
 posté, commentId 80672) ; 4h imputées en Tempo (worklog 14807, 31/12 14:00, issueId 72726,
-vérifié par relecture). ECT-183 non touché (lien non confirmé, laissé ouvert tel quel).
+vérifié par relecture). **ECT-183 clos le 31/12 sur demande de Christophe** (commentaire
+commentId 80673 précisant que le lien avec la cause réelle d'ECT-588 n'a jamais été confirmé
+techniquement — fermé par décision de Christophe, pas par preuve que le souci de chemin
+symlink décrit dans ECT-183 ait été reproduit ni corrigé).
 
 **Why** : éviter de rejouer toute l'investigation (fausses pistes comprises) si une session
 revient sur le sujet (ex. si ECT-183 est repris un jour).
