@@ -1,6 +1,6 @@
 > ⚠ Les entrées dont le fichier n'existe pas sont des mémoires perdues avec le home du conteneur (cf. [Emplacement durable des mémoires](reference_memoire_emplacement_durable.md)) : l'accroche d'une ligne est tout ce qui reste — ne pas supprimer, réécrire si le sujet redevient actuel.
 
-- [ECT-588 validation heures à 0](project_ect588_validation_heures_zero.md) — créé 31/12 (demande Bénédicte Brunet) : tableau d'heures, validation responsable remet à 0 ; epic ECT-21 confirmé par précédent, lien possible ECT-183 non tranché
+- [ECT-588 validation heures à 0](project_ect588_validation_heures_zero.md) — CAUSE TROUVÉE+CORRIGÉE 31/12 (working tree PlanniFProWeb, pas committé) : SQL écrasait à 0 des lignes non soumises + JS sautait les lignes à 0 ; détail dans PlanniFProWeb/CLAUDE.md
 - [Doublon ECT-552/ECT-572 (ratios REM)](project_ect552_ect572_doublon_rem_ratios.md) — CLOS 30/12 (confirmé par Christophe) : doublon d'ECT-552 (Terminé 21/12 par Tom), rien à appliquer en plus ; reste à prévenir Bénédicte/Tom hors Jira
 - [ECT-585 dû conso gp1620 FRATANI](project_ect585_du_conso_gp1620_fratani.md) — CLOS 31/12 (confirmé Christophe, détail résolution non documenté) : bug solde leçons → dû conso en trop, facture #191004 ; lien ECT-549 non tranché
 - [ECT-584 propagation tarif 2027](project_ect584_propagation_tarif_2027.md) — CLOS 30/12 (09:40) : non-sujet, déjà fait par Rémy/Tom avant la demande de Guillaume ; aucune analyse technique nécessaire
@@ -12,7 +12,7 @@
 - [ECF Rond-Point : prix LCP3/LCC](project_ecf_rondpoint_lcp3_lcc.md) — 09-10/12 : mécanisme produit_facturation confirmé en code (sources/GPLearn/CLAUDE.md), Eve avait déjà trouvé le bon champ ; réponse à Christophe en attente
 - [Aiguillage recette/recette-131](project_recette_recette131_aiguillage.md) — RÉSOLU 31/12 : recette-131 retirée, 4 branches explicites recette/production × php7.4/php8.5 sur GPLearn
 - [Scission des workspaces (26/11/2026)](project_workspace_split_20261126.md) — ici = ECF uniquement ; dépôt workspace-ecf poussé (main, d580633, 218 fichiers) ; restes = rebuild image (curl) et rotation clé DeepSeek
-- [Import LogePlan → gp3301](project_logeplan_import_gp3301.md) — 30/12 : 18 codes Guillaume appliqués via réimport complet (pas patch) ; régression intervt/user corrigée (zero-touch dès demain) ; pédago note=100 fixée ; fiches orange relancées ; plan 31/12 = prod→recette puis recette→prod entier
+- [Import LogePlan → gp3301](project_logeplan_import_gp3301.md) — galop d'essai 30/12 clos (fiches orange/hprod/clôtures vérifiés) ; run définitif 31/12 : voir Logeplan_CSV/COMMANDE-31-12-2026.md + PLAN-IMPORT-GPLEARN.md §11 (à jour)
 - [Backoffice par usage, pas origine](feedback_backoffice_par_usage_pas_origine.md) — une table née d'un import devient backoffice si le staff construit dessus (gu_ressplg/dts_user) ; purge aveugle = identifiants cassés même sans erreur visible
 - [CLAUDE.md concis même pour un incident](feedback_claudemd_concision.md) — fait+correctif+leçon en 3-5 lignes, pas un récit horodaté ; consolider en une passe, pas empiler
 - [No phone outreach](feedback_no_phone_outreach.md) — never suggest calling prospects/contacts, even as the fastest/only channel; written channels only, his durable preference
