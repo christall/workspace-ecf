@@ -1,11 +1,19 @@
 > ⚠ Les entrées dont le fichier n'existe pas sont des mémoires perdues avec le home du conteneur (cf. [Emplacement durable des mémoires](reference_memoire_emplacement_durable.md)) : l'accroche d'une ligne est tout ce qui reste — ne pas supprimer, réécrire si le sujet redevient actuel.
 
-- [ECT-540 gp3101 facturation](project_ect540_gp3101_facturation_bugs.md) — 17/12 : 2 bugs corrigés en source (clôture mode C, facture 0€), 1 fausse piste écartée (qté collective), solde dû résolu par ReDoCloture ; reste commit+MR+déploiement
+- [ECT-588 validation heures à 0](project_ect588_validation_heures_zero.md) — créé 31/12 (demande Bénédicte Brunet) : tableau d'heures, validation responsable remet à 0 ; epic ECT-21 confirmé par précédent, lien possible ECT-183 non tranché
+- [Doublon ECT-552/ECT-572 (ratios REM)](project_ect552_ect572_doublon_rem_ratios.md) — CLOS 30/12 (confirmé par Christophe) : doublon d'ECT-552 (Terminé 21/12 par Tom), rien à appliquer en plus ; reste à prévenir Bénédicte/Tom hors Jira
+- [ECT-585 dû conso gp1620 FRATANI](project_ect585_du_conso_gp1620_fratani.md) — CLOS 31/12 (confirmé Christophe, détail résolution non documenté) : bug solde leçons → dû conso en trop, facture #191004 ; lien ECT-549 non tranché
+- [ECT-584 propagation tarif 2027](project_ect584_propagation_tarif_2027.md) — CLOS 30/12 (09:40) : non-sujet, déjà fait par Rémy/Tom avant la demande de Guillaume ; aucune analyse technique nécessaire
+- [ECT-573 NAF2025 impact GPLearn](project_ect573_naf2025_gplearn.md) — CLOS 30/12 : script NAF `8553Y`+3 anomalies, 2 MR (!138/!139) mergées 11:12, ticket Terminé 15:17 ; exécution bddTools réelle non reconfirmée
+- [ECT-587 Savigné↔Easysystème](project_ect587_savigne_easysysteme.md) — CLOS 30/12 (11:59→15:07), traité entièrement dans Jira sans session Claude
+- [ECT-540 gp3101 facturation](project_ect540_gp3101_facturation_bugs.md) — CLOS 17/12 (Terminé(e), email Julie envoyé) : 2 bugs corrigés/testés A/B/déployés 45/45, ReDoCloture prod fait ; suivi = MR ECT-540→recette/production + confirmation Julie
+- [ECT-549 PSolderEleve non transactionnel](project_ect549_psoldereleve_non_transactionnel.md) — 17/12 : DROP TABLE _plg = commit implicite MySQL 8 → chaîne de solde non transactionnelle ; piste drop temporary table ; ticket créé (epic ECT-12, sprint 5929)
 - [ECT-547/548 suppression agence](project_ect547_ect548_suppression_agence.md) — 17/12 : affirmations du mail vérifiées (code+BDD), reco = supprimer offres / conserver+dépublier stages ; réponse de Christophe à Alexis en attente
 - [ECF Rond-Point : prix LCP3/LCC](project_ecf_rondpoint_lcp3_lcc.md) — 09-10/12 : mécanisme produit_facturation confirmé en code (sources/GPLearn/CLAUDE.md), Eve avait déjà trouvé le bon champ ; réponse à Christophe en attente
-- [Aiguillage recette/recette-131](project_recette_recette131_aiguillage.md) — 14/12 : confirmé INVERSÉ sur GPLearn+applisWeb (recette-131=php8.5 réel, recette=php7.4 figé) ; côté prod, production/php8.5_production ont divergé, piste ouverte
+- [Aiguillage recette/recette-131](project_recette_recette131_aiguillage.md) — RÉSOLU 31/12 : recette-131 retirée, 4 branches explicites recette/production × php7.4/php8.5 sur GPLearn
 - [Scission des workspaces (26/11/2026)](project_workspace_split_20261126.md) — ici = ECF uniquement ; dépôt workspace-ecf poussé (main, d580633, 218 fichiers) ; restes = rebuild image (curl) et rotation clé DeepSeek
-- [Import LogePlan → gp3301](project_logeplan_import_gp3301.md) — 07/12 : import rejoué à zéro, bug stages (lastrowid/executemany, ~440 sessions) + 2 bugs analogues corrigés ; reste groupe 111 BUREAU + fiches creuses + classeur Guillaume
+- [Import LogePlan → gp3301](project_logeplan_import_gp3301.md) — 30/12 : 18 codes Guillaume appliqués via réimport complet (pas patch) ; régression intervt/user corrigée (zero-touch dès demain) ; pédago note=100 fixée ; fiches orange relancées ; plan 31/12 = prod→recette puis recette→prod entier
+- [Backoffice par usage, pas origine](feedback_backoffice_par_usage_pas_origine.md) — une table née d'un import devient backoffice si le staff construit dessus (gu_ressplg/dts_user) ; purge aveugle = identifiants cassés même sans erreur visible
 - [CLAUDE.md concis même pour un incident](feedback_claudemd_concision.md) — fait+correctif+leçon en 3-5 lignes, pas un récit horodaté ; consolider en une passe, pas empiler
 - [No phone outreach](feedback_no_phone_outreach.md) — never suggest calling prospects/contacts, even as the fastest/only channel; written channels only, his durable preference
 - [Verify before asserting in long sessions](feedback_verify_before_asserting_long_sessions.md) — momentum erodes rigor; compacting doesn't fix it, checking does
@@ -49,7 +57,7 @@
 - [ECT-546 bddTools : un log par exécution](project_ect546_bddtools_logs.md) — implémenté 16/12, mergé sur recette + recette-131 (applisWeb) le 16/12 17h ; reste = vérif fonctionnelle en recette + reload OPcache avant prod
 - [bddTools fatal ldap_sort PHP 8.5](project_bddtools_ldap_sort_php85.md) — corrigé 17/12, branche bddTools-ldap-sort-php85 (commit 7becd4d, parent recette-131) ; push/MR Christophe, puis report php8.5_production
 - [Profil utilisateur](user_profil.md) — développeur GPLearn (PHP/MySQL) chez ECF-CERCA, travaille en français, préfère sauvegarder en local plutôt que via git
-- [Pas de demande de confirmation systématique](feedback_confirmations.md) — procéder directement ; commit/push sources/* toujours validés par Christophe, mais workspace-ecf = Claude gère jusqu'au push (précisé 15/12)
+- [Pas de demande de confirmation systématique](feedback_confirmations.md) — procéder directement ; commit/push sources/* toujours validés par Christophe (workspace-ecf excepté, 15/12) ; demander AVANT même un fetch sur code.fabrick.io (précisé 28/12)
 - [CLAUDE.md n'est pas une source factuelle](feedback_claudemd_not_a_factual_source.md) — un chiffre publié se source sur primaire (daté) ou se neutralise ; notes internes ≠ preuve
 - [Connexion MySQL GPLearn](references/mysql_connection.md) — recette 192.168.1.130, user proc_stock (claude_agent mort le 19/11/2026)
 - [Base vierge gp3301 (Bordeaux)](project_gp3301_base_vierge.md) — ECT-534 CLOS 15/12 : bddData.php (charset client) + ALTER DATABASE (collation) sur mysql-learn prod, bug fiche élève confirmé disparu
