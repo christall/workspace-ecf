@@ -1,6 +1,6 @@
 > ⚠ Les entrées dont le fichier n'existe pas sont des mémoires perdues avec le home du conteneur (cf. [Emplacement durable des mémoires](reference_memoire_emplacement_durable.md)) : l'accroche d'une ligne est tout ce qui reste — ne pas supprimer, réécrire si le sujet redevient actuel.
 
-- [ECT-588 validation heures à 0](project_ect588_validation_heures_zero.md) — CAUSE TROUVÉE+CORRIGÉE 31/12 (working tree PlanniFProWeb, pas committé) : SQL écrasait à 0 des lignes non soumises + JS sautait les lignes à 0 ; détail dans PlanniFProWeb/CLAUDE.md
+- [ECT-588 validation heures à 0](project_ect588_validation_heures_zero.md) — CLOS 31/12 (Terminé(e), déployé recette+prod, confirmé Christophe) : SQL écrasait à 0 des lignes non soumises + JS sautait les lignes à 0 ; détail dans PlanniFProWeb/CLAUDE.md
 - [Doublon ECT-552/ECT-572 (ratios REM)](project_ect552_ect572_doublon_rem_ratios.md) — CLOS 30/12 (confirmé par Christophe) : doublon d'ECT-552 (Terminé 21/12 par Tom), rien à appliquer en plus ; reste à prévenir Bénédicte/Tom hors Jira
 - [ECT-585 dû conso gp1620 FRATANI](project_ect585_du_conso_gp1620_fratani.md) — CLOS 31/12 (confirmé Christophe, détail résolution non documenté) : bug solde leçons → dû conso en trop, facture #191004 ; lien ECT-549 non tranché
 - [ECT-584 propagation tarif 2027](project_ect584_propagation_tarif_2027.md) — CLOS 30/12 (09:40) : non-sujet, déjà fait par Rémy/Tom avant la demande de Guillaume ; aucune analyse technique nécessaire

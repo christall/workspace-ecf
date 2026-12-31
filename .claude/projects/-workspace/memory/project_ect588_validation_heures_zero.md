@@ -1,11 +1,11 @@
 ---
 name: project-ect588-validation-heures-zero
-description: "ECT-588 — validation des heures qui retombe à 0 (tableau d'heures) : cause trouvée et corrigée en working tree PlanniFProWeb le 31/12"
+description: "ECT-588 — CLOS 31/12 : validation des heures qui retombe à 0 (tableau d'heures), déployé recette+prod, confirmé par Christophe"
 metadata:
   node_type: memory
   type: project
   originSessionId: current
-  modified: 2026-12-31T09:34:15.443Z
+  modified: 2026-12-31T15:41:14.210Z
 ---
 
 Ticket **ECT-588** (Bug, High, epic ECT-21 INTRANET, sprint 5929, assigné Christophe), créé
@@ -38,12 +38,16 @@ retombent à 0, contournement = tout refaire jour par jour dans le planning comp
   quelle que soit la branche que Christophe pulle. `php -l`/`node --check` OK sur les 2 fichiers
   modifiés + le CLAUDE.md.
 
-**État au 31/12** : correctif en **working tree uniquement** (PlanniFProWeb, branche locale
-`ECT-447-php85`), **pas committé** (règle : commit sources/* sur demande explicite de
-Christophe). Pas de test réel en recette/WAMP fait. Pas de commentaire posté sur ECT-588/ECT-183.
+**CLOS 31/12/2026** : 2 commits construits en plumbing git (sans toucher le working tree en
+cours), un par branche de base (`ect588-heures-validation-0-recette-php7.4` sur
+`origin/recette-php7.4`, `ect588-heures-validation-0-recette-php8.5` sur
+`origin/recette-php8.5` — `CLAUDE.md` inséré dans la version propre à chaque branche, pas celle,
+plus courte, d'`ECT-447-php85` : un remplacement brut aurait reperdu de la doc comme lors de
+l'incident ECT-447 déjà documenté). Commandes push données à Christophe ; confirmé par lui
+« en recette, testé, et en prod ». Ticket transitionné **Terminé(e)** (commentaire de résolution
+posté, commentId 80672) ; 4h imputées en Tempo (worklog 14807, 31/12 14:00, issueId 72726,
+vérifié par relecture). ECT-183 non touché (lien non confirmé, laissé ouvert tel quel).
 
-**Why** : éviter de rejouer toute l'investigation (fausses pistes comprises) si la session
-reprend plus tard.
-**How to apply** : reprendre avec « reprends ECT-588 ». Prochaine étape = test réel en recette
-(saisie formateur ≥2 lignes un même jour, validation responsable, vérifier qu'aucune ne retombe
-à 0), puis branche dédiée + MR si Christophe valide le correctif.
+**Why** : éviter de rejouer toute l'investigation (fausses pistes comprises) si une session
+revient sur le sujet (ex. si ECT-183 est repris un jour).
+**How to apply** : chantier clos, rien à reprendre sauf si régression signalée.
